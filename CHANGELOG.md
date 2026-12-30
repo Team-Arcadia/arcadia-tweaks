@@ -4,6 +4,34 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ---
 
+## [Unreleased]
+
+### Performance
+
+- **Immersive Engineering: the world save no longer freezes a server with many mineral veins** — every autosave encoded all the veins of the world on the server thread, then copied the result. On a world with 2.4 million veins that took 2.2 to 2.8 seconds. The server thread now only copies the state (50 to 100 ms), and the encoding joins the compression and the write on NeoForge's IO worker. The file is the same byte for byte. Pinned to Immersive Engineering 12.4.2. Switch `[sparework] immersiveengineering_background_vein_save`.
+- **Immersive Engineering: vein searches read the veins around the position** — each new chunk and each prospected column read every vein of the dimension (25 ms with 2.1 million veins, now 0.03 ms). Same veins, same order, same weights and same world generation. Switch `immersiveengineering_vein_index`.
+- **FTB Quests: progress files are written away from the server thread** — turning the progress of a team into text and writing it to the disk stalled the tick. Same files, written in order; a quest reload and a stopping server wait for them. Pinned to FTB Quests 2101.1.42 and FTB Library 2101.1.41. Switch `ftbquests_background_progress_save`.
+
+### Other changes
+
+- These patches run on a dedicated server only. Players do not need to update, or to have the mod.
+- If a background save fails, the previous file is untouched, the data is saved again, and the original code runs until the restart.
+- When the server stops, the log says how many saves and searches used the new code, the longest time on the server thread, and whether one failed.
+
+### Performances
+
+- **Immersive Engineering : la sauvegarde du monde ne fige plus un serveur qui a beaucoup de gisements** — chaque sauvegarde automatique encodait tous les gisements du monde sur le thread du serveur, puis copiait le résultat. Sur un monde de 2,4 millions de gisements, cela prenait 2,2 à 2,8 secondes. Le thread du serveur ne fait plus que copier l'état (50 à 100 ms), et l'encodage rejoint la compression et l'écriture sur le thread d'écriture de NeoForge. Le fichier est le même octet pour octet. Lié à Immersive Engineering 12.4.2. Réglage `[sparework] immersiveengineering_background_vein_save`.
+- **Immersive Engineering : les recherches lisent les gisements autour de la position** — chaque nouveau chunk et chaque colonne prospectée lisaient tous les gisements de la dimension (25 ms avec 2,1 millions de gisements, maintenant 0,03 ms). Mêmes gisements, même ordre, mêmes poids et même génération du monde. Réglage `immersiveengineering_vein_index`.
+- **FTB Quests : les fichiers de progression sont écrits hors du thread du serveur** — mettre la progression d'une équipe en texte et l'écrire sur le disque bloquait le tick. Mêmes fichiers, écrits dans l'ordre ; un rechargement des quêtes et l'arrêt du serveur les attendent. Lié à FTB Quests 2101.1.42 et FTB Library 2101.1.41. Réglage `ftbquests_background_progress_save`.
+
+### Autres changements
+
+- Ces correctifs ne tournent que sur un serveur dédié. Les joueurs n'ont pas besoin de mettre à jour, ni d'avoir le mod.
+- Si une sauvegarde en arrière-plan échoue, l'ancien fichier reste intact, les données sont sauvegardées à nouveau, et le code d'origine sert jusqu'au redémarrage.
+- À l'arrêt du serveur, le log dit combien de sauvegardes et de recherches ont utilisé le nouveau code, le temps le plus long sur le thread du serveur, et si l'une a échoué.
+
+---
+
 ## [0.3.2] - 2026-12-30
 
 ### Fixed

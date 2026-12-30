@@ -9,8 +9,13 @@
     "CachedRecipeListEmptyParallelMixin",
     "ChunkAccessPendingAccessor",
     "PityLootContextReuseMixin",
+    "QuestFileWaitsForSavesMixin",
+    "QuestProgressBackgroundSaveMixin",
+    "SnbtKeyOrderWaitsForSavesMixin",
     "StructureManagerLoadedChunkMixin",
-    "TackleBoxProximitySkipMixin"
+    "TackleBoxProximitySkipMixin",
+    "VeinDataBackgroundSaveMixin",
+    "VeinSearchIndexMixin"
   ],
   "client": [],
   "injectors": {

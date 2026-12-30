@@ -77,6 +77,9 @@ dependencies {
     compileOnly  files("libs/copycats-${copycats_version}-neoforge.jar")
     // Spare work module: the tackle box search fast path checks for TackleBoxBlockEntity.
     compileOnly  files("libs/crabbersdelight-1.21.1-${crabbersdelight_version}.jar")
+    // Spare work module: the world data, the vein search and the quest progress saves target these.
+    compileOnly  files("libs/ImmersiveEngineering-1.21.1-${immersiveengineering_version}.jar")
+    compileOnly  files("libs/ftb-quests-neoforge-${ftbquests_version}.jar")
     // Macaw's Doors: the garage door guard targets GarageDoor.
     compileOnly  files("libs/mcw-doors-${mcwdoors_version}-mc1.21.1neoforge.jar")
 
@@ -111,6 +114,8 @@ dependencies {
     runtimeOnly  files("libs/Placebo-1.21.1-${placebo_version}.jar")
     runtimeOnly  files("libs/crabbersdelight-1.21.1-${crabbersdelight_version}.jar")
     runtimeOnly  files("libs/FarmersDelight-1.21.1-${farmersdelight_version}.jar")
+    runtimeOnly  files("libs/ImmersiveEngineering-1.21.1-${immersiveengineering_version}.jar")
+    runtimeOnly  files("libs/ftb-quests-neoforge-${ftbquests_version}.jar")
     runtimeOnly  files("libs/mcw-doors-${mcwdoors_version}-mc1.21.1neoforge.jar")
 
     // Copycats+ needs Create at runtime, so it stays out of the dev runs; the tests only read its bytecode.
@@ -239,7 +244,7 @@ def patchJarVariants = [
         classifier    : 'all',
         displayName   : 'all patches',
         mixinConfigs  : [baseMixinConfig, patchMixinConfigs.botany, patchMixinConfigs.refinedstorage, patchMixinConfigs.mekanism, patchMixinConfigs.waystones, patchMixinConfigs.simplyswords, patchMixinConfigs.cosmetic, patchMixinConfigs.accessories, patchMixinConfigs.copycats, patchMixinConfigs.sparework, patchMixinConfigs.macawsdoors],
-        optionalDeps  : ['botanypots', 'refinedstorage', 'mekanism', 'waystones', 'ftbteams', 'simplyswords', 'cosmeticweaponsmod', 'cosmeticarmoursmod', 'accessories', 'copycats', 'fastsuite', 'crabbersdelight', 'mcwdoors'],
+        optionalDeps  : ['botanypots', 'refinedstorage', 'mekanism', 'waystones', 'ftbteams', 'simplyswords', 'cosmeticweaponsmod', 'cosmeticarmoursmod', 'accessories', 'copycats', 'fastsuite', 'crabbersdelight', 'immersiveengineering', 'ftbquests', 'mcwdoors'],
         excludedClasses: []
     ],
     botany        : [
@@ -486,6 +491,30 @@ ordering = "AFTER"
 side = "BOTH"
 """
     }
+    if (variant.optionalDeps.contains('immersiveengineering')) {
+        optionalDependencyBlocks += """
+
+# Immersive Engineering is optional at load time. Its spare work patches only apply to the verified build.
+[[dependencies.${mod_id}]]
+modId = "immersiveengineering"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+"""
+    }
+    if (variant.optionalDeps.contains('ftbquests')) {
+        optionalDependencyBlocks += """
+
+# FTB Quests is optional at load time. Its spare work patch only applies to the verified build.
+[[dependencies.${mod_id}]]
+modId = "ftbquests"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+"""
+    }
     if (variant.optionalDeps.contains('mcwdoors')) {
         optionalDependencyBlocks += """
 
@@ -638,6 +667,10 @@ tasks.named('prepareBenchServerRun') {
 
 tasks.named('test') {
     useJUnitPlatform()
+    // The opt-in check on a real vein file (ArcadiaVeinRealFileTest) builds the tags of millions of veins.
+    if (System.getenv('ARCADIA_VEIN_FILE')) {
+        maxHeapSize = '6g'
+    }
     dependsOn tasks.named('jarPatchVariants')
     systemProperty 'arcadia.patchJarDir', layout.buildDirectory.dir('libs').get().asFile.absolutePath
     systemProperty 'arcadia.modId', mod_id

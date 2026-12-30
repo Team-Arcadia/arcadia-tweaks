@@ -65,6 +65,8 @@ final class PatchJarContentsTest {
             assertTrue(modsToml.contains("config = \"arcadiatweaks.sparework.mixins.json\""));
             assertTrue(modsToml.contains("modId = \"fastsuite\""));
             assertTrue(modsToml.contains("modId = \"crabbersdelight\""));
+            assertTrue(modsToml.contains("modId = \"immersiveengineering\""));
+            assertTrue(modsToml.contains("modId = \"ftbquests\""));
             assertTrue(modsToml.contains("config = \"arcadiatweaks.macawsdoors.mixins.json\""));
             assertTrue(modsToml.contains("modId = \"mcwdoors\""));
         }
