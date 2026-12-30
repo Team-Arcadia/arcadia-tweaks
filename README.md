@@ -2,7 +2,7 @@
 
 Umbrella mod-patch for the **Arcadia** modpack. Mostly server-side, non-invasive, Mixin-based optimizations and tweaks for NeoForge **1.21.1** (build 21.1.221+). The Mekanism module also contains one optional client-side rendering safety patch, and two crash fixes apply on the client (Copycats+ chunk meshes, block entity maps of client chunks).
 
-Current version: **0.3.2** (see [CHANGELOG.md](CHANGELOG.md)).
+Current version: **0.3.3** (see [CHANGELOG.md](CHANGELOG.md)).
 
 | Module | Target | Kind |
 |--------|--------|------|
@@ -612,7 +612,7 @@ Authors: Curveo, Team Arcadia, vyrriox
 
 Mod-patch parapluie pour le modpack **Arcadia**. Optimisations et ajustements en grande partie côté serveur, non invasifs, basés sur Mixin, pour NeoForge **1.21.1** (build 21.1.221+). Le module Mekanism contient aussi un correctif optionnel de sécurité du rendu côté client, et deux correctifs de crash s'appliquent sur le client (meshes de chunks avec Copycats+, tables de block entities des chunks client).
 
-Version actuelle : **0.3.2** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.3.3** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 | Module | Cible | Type |
 |--------|-------|------|

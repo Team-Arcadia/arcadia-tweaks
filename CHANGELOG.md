@@ -4,7 +4,7 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ---
 
-## [Unreleased]
+## [0.3.3] - 2026-12-30
 
 ### Performance
 
