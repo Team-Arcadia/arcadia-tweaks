@@ -18,6 +18,9 @@ public final class SpareWorkFlags {
     private static volatile boolean simplySwordsReusePityStack;
     private static volatile boolean structureLookupUsesLoadedChunk;
     private static volatile boolean crabbersDelightSkipEmptyTackleBoxSearch;
+    private static volatile boolean immersiveEngineeringBackgroundVeinSave;
+    private static volatile boolean immersiveEngineeringVeinIndex;
+    private static volatile boolean ftbQuestsBackgroundProgressSave;
     private static volatile Thread serverThread;
 
     static {
@@ -46,6 +49,18 @@ public final class SpareWorkFlags {
         return crabbersDelightSkipEmptyTackleBoxSearch;
     }
 
+    public static boolean immersiveEngineeringBackgroundVeinSave() {
+        return immersiveEngineeringBackgroundVeinSave;
+    }
+
+    public static boolean immersiveEngineeringVeinIndex() {
+        return immersiveEngineeringVeinIndex;
+    }
+
+    public static boolean ftbQuestsBackgroundProgressSave() {
+        return ftbQuestsBackgroundProgressSave;
+    }
+
     /** True on the thread that runs the server ticks, known from the first tick on. */
     public static boolean onServerThread() {
         return Thread.currentThread() == serverThread;
@@ -59,11 +74,17 @@ public final class SpareWorkFlags {
             simplySwordsReusePityStack = module && ArcadiaConfig.SPARE_WORK.simplySwordsReusePityStack.get();
             structureLookupUsesLoadedChunk = module && ArcadiaConfig.SPARE_WORK.structureLookupUsesLoadedChunk.get();
             crabbersDelightSkipEmptyTackleBoxSearch = module && ArcadiaConfig.SPARE_WORK.crabbersDelightSkipEmptyTackleBoxSearch.get();
+            immersiveEngineeringBackgroundVeinSave = module && ArcadiaConfig.SPARE_WORK.immersiveEngineeringBackgroundVeinSave.get();
+            immersiveEngineeringVeinIndex = module && ArcadiaConfig.SPARE_WORK.immersiveEngineeringVeinIndex.get();
+            ftbQuestsBackgroundProgressSave = module && ArcadiaConfig.SPARE_WORK.ftbQuestsBackgroundProgressSave.get();
         } catch (IllegalStateException | NullPointerException configNotLoaded) {
             fastSuiteSkipEmptyParallelLookup = false;
             simplySwordsReusePityStack = false;
             structureLookupUsesLoadedChunk = false;
             crabbersDelightSkipEmptyTackleBoxSearch = false;
+            immersiveEngineeringBackgroundVeinSave = false;
+            immersiveEngineeringVeinIndex = false;
+            ftbQuestsBackgroundProgressSave = false;
         }
     }
 }

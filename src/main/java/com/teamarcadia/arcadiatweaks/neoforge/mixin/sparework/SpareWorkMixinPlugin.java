@@ -29,6 +29,10 @@ public final class SpareWorkMixinPlugin implements IMixinConfigPlugin {
     private static final String STRUCTURE_DESC = "Lnet/minecraft/world/level/levelgen/structure/Structure;";
     private static final String LONG_SET_DESC = "Lit/unimi/dsi/fastutil/longs/LongSet;";
 
+    private static final String SAVED_DATA = "net.minecraft.world.level.saveddata.SavedData";
+    private static final String IE_SAVE_DATA = "blusunrize.immersiveengineering.common.IESaveData";
+    private static final String SAVE_TO_FILE_DESC = "(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V";
+
     private static final Set<String> LOGGED_SKIPS = new HashSet<>();
 
     @Override
@@ -49,6 +53,12 @@ public final class SpareWorkMixinPlugin implements IMixinConfigPlugin {
         final List<String> problems = switch (simpleMixinName) {
             case "CachedRecipeListEmptyParallelMixin" -> SpareWorkPins.mismatches(SpareWorkPins.FASTSUITE);
             case "PityLootContextReuseMixin" -> SpareWorkPins.mismatches(SpareWorkPins.SIMPLY_SWORDS);
+            case "VeinDataBackgroundSaveMixin" -> inheritedSaveUsesTheWorker()
+                    ? SpareWorkPins.mismatches(SpareWorkPins.VEIN_SAVE)
+                    : List.of("SavedData.save does not write on NeoForge's IO worker, or IESaveData has its own save");
+            case "VeinSearchIndexMixin" -> SpareWorkPins.mismatches(SpareWorkPins.VEIN_SEARCH);
+            case "QuestProgressBackgroundSaveMixin", "QuestFileWaitsForSavesMixin", "SnbtKeyOrderWaitsForSavesMixin" ->
+                    SpareWorkPins.mismatches(SpareWorkPins.QUEST_PROGRESS);
             case "TackleBoxProximitySkipMixin" -> pendingFieldPresent()
                     ? SpareWorkPins.mismatches(SpareWorkPins.CRABBERS_DELIGHT)
                     : List.of("ChunkAccess.pendingBlockEntities (missing)");
@@ -67,6 +77,13 @@ public final class SpareWorkMixinPlugin implements IMixinConfigPlugin {
             ArcadiaTweaks.LOGGER.warn("[sparework] Skipping {}: target code changed: {}", simpleMixinName, problems);
         }
         return false;
+    }
+
+    /** The game is compared by shape, not by fingerprint: NeoForge builds do not compile it to the same bytes. */
+    private static boolean inheritedSaveUsesTheWorker() {
+        return ArcadiaMixinTargetInspector.hasMethodCall(SAVED_DATA, "save", SAVE_TO_FILE_DESC,
+                "net.neoforged.neoforge.common.IOUtilities", "withIOWorker", "(Ljava/lang/Runnable;)V")
+                && !ArcadiaMixinTargetInspector.hasMethod(IE_SAVE_DATA, "save", SAVE_TO_FILE_DESC);
     }
 
     private static boolean pendingFieldPresent() {

@@ -22,7 +22,8 @@ final class SpareWorkPinsTest {
 
     @Test
     void pinnedFingerprintsMatchTheProductionJars() {
-        for (List<SpareWorkPins.Pin> pins : List.of(SpareWorkPins.FASTSUITE, SpareWorkPins.SIMPLY_SWORDS, SpareWorkPins.CRABBERS_DELIGHT)) {
+        for (List<SpareWorkPins.Pin> pins : List.of(SpareWorkPins.FASTSUITE, SpareWorkPins.SIMPLY_SWORDS, SpareWorkPins.CRABBERS_DELIGHT,
+                SpareWorkPins.VEIN_SAVE, SpareWorkPins.VEIN_SEARCH, SpareWorkPins.QUEST_PROGRESS)) {
             for (SpareWorkPins.Pin pin : pins) {
                 System.out.println(pin.describe() + " = "
                         + ArcadiaMixinTargetInspector.methodFingerprint(pin.className(), pin.method(), pin.descriptor()));
@@ -31,6 +32,9 @@ final class SpareWorkPinsTest {
         assertEquals(List.of(), SpareWorkPins.mismatches(SpareWorkPins.FASTSUITE));
         assertEquals(List.of(), SpareWorkPins.mismatches(SpareWorkPins.SIMPLY_SWORDS));
         assertEquals(List.of(), SpareWorkPins.mismatches(SpareWorkPins.CRABBERS_DELIGHT));
+        assertEquals(List.of(), SpareWorkPins.mismatches(SpareWorkPins.VEIN_SAVE));
+        assertEquals(List.of(), SpareWorkPins.mismatches(SpareWorkPins.VEIN_SEARCH));
+        assertEquals(List.of(), SpareWorkPins.mismatches(SpareWorkPins.QUEST_PROGRESS));
     }
 
     @Test
@@ -39,6 +43,11 @@ final class SpareWorkPinsTest {
         assertTrue(plugin.shouldApplyMixin("dev.shadowsoffire.fastsuite.CachedRecipeList", PACKAGE + "CachedRecipeListEmptyParallelMixin"));
         assertTrue(plugin.shouldApplyMixin("net.sweenus.simplyswords.loot.PityLootContext", PACKAGE + "PityLootContextReuseMixin"));
         assertTrue(plugin.shouldApplyMixin("alabaster.crabbersdelight.common.utils.TackleBoxProximity", PACKAGE + "TackleBoxProximitySkipMixin"));
+        assertTrue(plugin.shouldApplyMixin("blusunrize.immersiveengineering.common.IESaveData", PACKAGE + "VeinDataBackgroundSaveMixin"));
+        assertTrue(plugin.shouldApplyMixin("blusunrize.immersiveengineering.api.excavator.ExcavatorHandler", PACKAGE + "VeinSearchIndexMixin"));
+        assertTrue(plugin.shouldApplyMixin("dev.ftb.mods.ftbquests.quest.TeamData", PACKAGE + "QuestProgressBackgroundSaveMixin"));
+        assertTrue(plugin.shouldApplyMixin("dev.ftb.mods.ftbquests.quest.ServerQuestFile", PACKAGE + "QuestFileWaitsForSavesMixin"));
+        assertTrue(plugin.shouldApplyMixin("dev.ftb.mods.ftblibrary.snbt.SNBT", PACKAGE + "SnbtKeyOrderWaitsForSavesMixin"));
         assertTrue(plugin.shouldApplyMixin("net.minecraft.world.level.chunk.ChunkAccess", PACKAGE + "ChunkAccessPendingAccessor"));
         assertTrue(plugin.shouldApplyMixin("net.minecraft.world.level.StructureManager", PACKAGE + "StructureManagerLoadedChunkMixin"));
         assertTrue(SpareWorkMixinPlugin.structureLookupsCompatible());

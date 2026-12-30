@@ -42,6 +42,8 @@ public final class ArcadiaTweaksGameTests {
         if (ArcadiaPatchVariant.hasSpareWork()) {
             event.register(SpareWorkGameTests.class);
             event.register(SpareWorkPackGameTests.class);
+            event.register(VeinDataGameTests.class);
+            event.register(QuestProgressGameTests.class);
         }
     }
 

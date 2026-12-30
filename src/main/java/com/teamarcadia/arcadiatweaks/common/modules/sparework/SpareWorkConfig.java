@@ -13,6 +13,9 @@ public final class SpareWorkConfig {
     public final ModConfigSpec.BooleanValue simplySwordsReusePityStack;
     public final ModConfigSpec.BooleanValue structureLookupUsesLoadedChunk;
     public final ModConfigSpec.BooleanValue crabbersDelightSkipEmptyTackleBoxSearch;
+    public final ModConfigSpec.BooleanValue immersiveEngineeringBackgroundVeinSave;
+    public final ModConfigSpec.BooleanValue immersiveEngineeringVeinIndex;
+    public final ModConfigSpec.BooleanValue ftbQuestsBackgroundProgressSave;
 
     public SpareWorkConfig(ModConfigSpec.Builder b) {
         b.comment(
@@ -54,6 +57,35 @@ public final class SpareWorkConfig {
                         "runs the original search. Turns itself off, with a warning, on another Crabber's Delight build."
                 )
                 .define("crabbersdelight_skip_empty_tackle_box_search", true);
+
+        immersiveEngineeringBackgroundVeinSave = b
+                .comment(
+                        "Immersive Engineering: every autosave turned all the mineral veins of the world into tags on",
+                        "the server thread, a freeze that grows with the explored map. The server thread now only",
+                        "copies the state; the same file is encoded and written on NeoForge's save thread, which a",
+                        "stopping server waits for. After an error, the original save is used until the restart.",
+                        "Turns itself off, with a warning, on an Immersive Engineering build other than the verified one."
+                )
+                .define("immersiveengineering_background_vein_save", true);
+
+        immersiveEngineeringVeinIndex = b
+                .comment(
+                        "Immersive Engineering: each new chunk and each prospected column read every vein of the",
+                        "dimension. The same code now only gets the veins around the position. Same veins, same order,",
+                        "same random draws. Compared with the full list from time to time; a difference turns it off.",
+                        "Turns itself off, with a warning, on an Immersive Engineering build other than the verified one."
+                )
+                .define("immersiveengineering_vein_index", true);
+
+        ftbQuestsBackgroundProgressSave = b
+                .comment(
+                        "FTB Quests: the progress of each team was turned into text and written to disk on the server",
+                        "thread at every autosave. The server thread still collects it; the text and the disk work",
+                        "happen on another thread, in order. A quest reload, \"save-all flush\" and a stopping server",
+                        "wait for them. After an error, the original save is used until the restart.",
+                        "Turns itself off, with a warning, on FTB Quests or FTB Library builds other than the verified ones."
+                )
+                .define("ftbquests_background_progress_save", true);
 
         b.pop();
     }

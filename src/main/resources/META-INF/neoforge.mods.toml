@@ -156,6 +156,22 @@ versionRange = "[0.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# Immersive Engineering is optional at load time. Its spare work patches only apply to the verified build.
+[[dependencies.${mod_id}]]
+modId = "immersiveengineering"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# FTB Quests is optional at load time. Its spare work patch only applies to the verified build.
+[[dependencies.${mod_id}]]
+modId = "ftbquests"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
 # Macaw's Doors is optional at load time. Its crash fix only applies to the verified build.
 [[dependencies.${mod_id}]]
 modId = "mcwdoors"

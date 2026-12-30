@@ -263,7 +263,10 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     Entry.bool("FastSuite empty lookup", ArcadiaConfig.SPARE_WORK.fastSuiteSkipEmptyParallelLookup),
                     Entry.bool("Simply Swords pity stack", ArcadiaConfig.SPARE_WORK.simplySwordsReusePityStack),
                     Entry.bool("Structure lookup chunk", ArcadiaConfig.SPARE_WORK.structureLookupUsesLoadedChunk),
-                    Entry.bool("Crabber's tackle box search", ArcadiaConfig.SPARE_WORK.crabbersDelightSkipEmptyTackleBoxSearch))));
+                    Entry.bool("Crabber's tackle box search", ArcadiaConfig.SPARE_WORK.crabbersDelightSkipEmptyTackleBoxSearch),
+                    Entry.bool("IE background vein save", ArcadiaConfig.SPARE_WORK.immersiveEngineeringBackgroundVeinSave),
+                    Entry.bool("IE vein index", ArcadiaConfig.SPARE_WORK.immersiveEngineeringVeinIndex),
+                    Entry.bool("FTB Quests background save", ArcadiaConfig.SPARE_WORK.ftbQuestsBackgroundProgressSave))));
         }
         result.add(new Section("Safety guards", "Gardes-fous du serveur", (ModConfigSpec.BooleanValue) null, List.of(
                 Entry.bool("Entity move guard", ArcadiaConfig.ENTITY_MOVE_GUARD_ENABLED),
