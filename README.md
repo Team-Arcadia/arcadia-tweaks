@@ -2,7 +2,7 @@
 
 Umbrella mod-patch for the **Arcadia** modpack. Mostly server-side, non-invasive, Mixin-based optimizations and tweaks for NeoForge **1.21.1** (build 21.1.221+). The Mekanism module also contains one optional client-side rendering safety patch, and two crash fixes apply on the client (Copycats+ chunk meshes, block entity maps of client chunks).
 
-Current version: **0.3.2** (see [CHANGELOG.md](CHANGELOG.md)).
+Current version: **0.3.3** (see [CHANGELOG.md](CHANGELOG.md)).
 
 | Module | Target | Kind |
 |--------|--------|------|
@@ -15,7 +15,7 @@ Current version: **0.3.2** (see [CHANGELOG.md](CHANGELOG.md)).
 | `accessories` | Accessories | `contains` fast path and a lighter per-entity tick |
 | `copycats` | Create: Copycats+ | Client crash fix: a removed copycat no longer empties its materials while Sodium still meshes it |
 | `macawsdoors` | Macaw's Doors | Crash and freeze fixes for the garage door: refused writes in a Bobby cached chunk, closing above the void |
-| `sparework` | FastSuite, Simply Swords, Crabber's Delight, vanilla structure lookups | Work repeated for nothing, skipped with the same results (dedicated server only) |
+| `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, vanilla structure lookups | Work repeated for nothing or done on the wrong thread, with the same results (dedicated server only) |
 | `[safety]` | Vanilla | Entity movement guard against runaway velocities that freeze the server, and a client guard that keeps the block entity maps of client chunks on the render thread |
 
 Every target mod is optional: a module whose mod is absent stays dormant.
@@ -181,6 +181,8 @@ Required jars (and the version each must match in `gradle.properties`):
 | `crabbersdelight-1.21.1-<ver>.jar`             | `crabbersdelight_version` |
 | `FarmersDelight-1.21.1-<ver>.jar` (dev runtime) | `farmersdelight_version` |
 | `mcw-doors-<ver>-mc1.21.1neoforge.jar`         | `mcwdoors_version`     |
+| `ImmersiveEngineering-1.21.1-<ver>.jar`        | `immersiveengineering_version` |
+| `ftb-quests-neoforge-<ver>.jar`                | `ftbquests_version`    |
 
 `libs/*.jar` is gitignored - each developer copies their own from the production pack. When the pack updates a targeted mod, refresh `libs/` and bump the corresponding `gradle.properties` values to match the new filenames.
 
@@ -246,7 +248,7 @@ neighbour updates.
 | `modules.waystones` | `true` | Enable the Waystones team visibility fix when Waystones and FTB Teams are present. |
 | `modules.cosmetic` | `true` | Enable the CosmeticWeapons / CosmeticArmours presence gate when those mods are present. |
 | `modules.accessories` | `true` | Enable the Accessories fast paths when Accessories 1.1.0-beta.54 is present. |
-| `modules.sparework` | `true` | Enable the spare work patches (FastSuite, Simply Swords, Crabber's Delight, structure lookups). |
+| `modules.sparework` | `true` | Enable the spare work patches (FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, structure lookups). |
 
 ### BotanyPots
 
@@ -450,6 +452,9 @@ fastsuite_skip_empty_parallel_lookup = true
 simplyswords_reuse_pity_stack = true
 structure_lookup_uses_loaded_chunk = true
 crabbersdelight_skip_empty_tackle_box_search = true
+immersiveengineering_background_vein_save = true
+immersiveengineering_vein_index = true
+ftbquests_background_progress_save = true
 ```
 
 | Setting | Best value | What it does |
@@ -458,6 +463,9 @@ crabbersdelight_skip_empty_tackle_box_search = true
 | `simplyswords_reuse_pity_stack` | `true` | Simply Swords: a read of a chest slot no longer creates a stack and a thread local entry for the pity loot. |
 | `structure_lookup_uses_loaded_chunk` | `true` | A structure lookup on a fully loaded chunk reads that chunk directly instead of asking the chunk system for an older status of it. |
 | `crabbersdelight_skip_empty_tackle_box_search` | `true` | Crabber's Delight: the search of the 343 positions around each player, every tick, is skipped when the loaded chunks prove it finds nothing and changes nothing. |
+| `immersiveengineering_background_vein_save` | `true` | Immersive Engineering: the world save only copies the mineral veins on the server thread. The file is encoded, compressed and written on NeoForge's IO worker. |
+| `immersiveengineering_vein_index` | `true` | Immersive Engineering: a new chunk or a prospected column reads the veins around it instead of every vein of the dimension. |
+| `ftbquests_background_progress_save` | `true` | FTB Quests: the progress file of a team is turned into text and written on an IO thread. |
 
 These came out of Spark profiles of the live servers. What each one saves per call, measured on a
 copy of the server pack:
@@ -469,6 +477,8 @@ copy of the server pack:
 | Structure lookup on a loaded chunk | 350 ns | 200 ns |
 | Tackle box search, nothing around | 15 µs | 300 ns |
 | Tackle box search, 2 chests around | 20 µs | 2 µs |
+| Save of 2.4 million veins, server thread | 2.2 to 2.8 s | 50 to 100 ms |
+| Vein search, 2.1 million veins in the dimension | 25 ms | 0.03 ms |
 
 Each shortcut only runs when the original would give the same answer and change nothing:
 
@@ -483,10 +493,18 @@ Each shortcut only runs when the original would give the same answer and change 
 - Crabber's Delight: a read of a block entity can also load the chunk, create a pending block entity, drop a
   removed one, or create one that a block is missing. The search is only skipped when none of that can happen
   in the chunks it reads, and when they hold no tackle box. Anything else runs the original.
+- Immersive Engineering save: the copy holds each vein with its depletion of that moment, and a change made
+  during the write is saved next time. The file is the same byte for byte, and replaces the old one only once it is
+  complete. `save-all flush` and a stopping server wait for it.
+- Immersive Engineering index: the original code still decides, on the veins of the nine 128 block cells around
+  the position, in the order of the list. One search out of 4096 is compared with the whole list.
+- FTB Quests: FTB Quests still builds the data on the server thread. Files are written one after the other, and a
+  quest reload, `save-all flush` and a stopping server wait for the last one.
+- If one of these three fails, the log says so once, nothing is lost, and the original code runs until the restart.
 
 The differential GameTests run each patch off then on from the same state, on the dev runs and on a copy of
 the server pack (every recipe type of the pack, Twilight Forest's spawn lists, real chest fills with fixed
-seeds, 300 random worlds around a player). FastSuite, Simply Swords and Crabber's Delight are pinned to their
+seeds, 300 random worlds around a player). The patches of other mods are pinned to their
 bytecode: on any other build the patch switches itself off with one warning and the mod keeps its behaviour.
 At startup the log says whether each patch is applied (`[sparework] ... patches applied: fastsuite=true ...`).
 
@@ -594,7 +612,7 @@ Authors: Curveo, Team Arcadia, vyrriox
 
 Mod-patch parapluie pour le modpack **Arcadia**. Optimisations et ajustements en grande partie côté serveur, non invasifs, basés sur Mixin, pour NeoForge **1.21.1** (build 21.1.221+). Le module Mekanism contient aussi un correctif optionnel de sécurité du rendu côté client, et deux correctifs de crash s'appliquent sur le client (meshes de chunks avec Copycats+, tables de block entities des chunks client).
 
-Version actuelle : **0.3.2** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.3.3** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 | Module | Cible | Type |
 |--------|-------|------|
@@ -607,7 +625,7 @@ Version actuelle : **0.3.2** (voir [CHANGELOG.md](CHANGELOG.md)).
 | `accessories` | Accessories | Raccourci de `contains` et tick d'entité allégé |
 | `copycats` | Create: Copycats+ | Correctif de crash client : un copycat retiré ne vide plus ses matériaux pendant que Sodium construit encore son mesh |
 | `macawsdoors` | Macaw's Doors | Correctifs de crash et de gel de la porte de garage : écritures refusées dans un chunk en cache de Bobby, fermeture au-dessus du vide |
-| `sparework` | FastSuite, Simply Swords, Crabber's Delight, recherches de structures vanilla | Travail répété pour rien, sauté avec les mêmes résultats (serveur dédié uniquement) |
+| `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, recherches de structures vanilla | Travail répété pour rien ou fait sur le mauvais thread, avec les mêmes résultats (serveur dédié uniquement) |
 | `[safety]` | Vanilla | Garde-fou de mouvement des entités contre les vitesses incontrôlées qui figent le serveur, et garde client qui laisse les tables de block entities des chunks client au thread de rendu |
 
 Chaque mod cible est optionnel : un module dont le mod est absent reste dormant.
@@ -773,6 +791,8 @@ Jars requis (et la version à faire correspondre dans `gradle.properties`) :
 | `crabbersdelight-1.21.1-<ver>.jar`             | `crabbersdelight_version` |
 | `FarmersDelight-1.21.1-<ver>.jar` (exécution de dev) | `farmersdelight_version` |
 | `mcw-doors-<ver>-mc1.21.1neoforge.jar`         | `mcwdoors_version`     |
+| `ImmersiveEngineering-1.21.1-<ver>.jar`        | `immersiveengineering_version` |
+| `ftb-quests-neoforge-<ver>.jar`                | `ftbquests_version`    |
 
 `libs/*.jar` est ignoré par git : chaque développeur copie les siens depuis le pack de production. Lorsque le pack met à jour un mod ciblé, rafraîchir `libs/` et mettre à jour les valeurs correspondantes de `gradle.properties` selon les nouveaux noms de fichiers.
 
@@ -1043,6 +1063,9 @@ fastsuite_skip_empty_parallel_lookup = true
 simplyswords_reuse_pity_stack = true
 structure_lookup_uses_loaded_chunk = true
 crabbersdelight_skip_empty_tackle_box_search = true
+immersiveengineering_background_vein_save = true
+immersiveengineering_vein_index = true
+ftbquests_background_progress_save = true
 ```
 
 | Réglage | Meilleure valeur | Effet |
@@ -1051,6 +1074,9 @@ crabbersdelight_skip_empty_tackle_box_search = true
 | `simplyswords_reuse_pity_stack` | `true` | Simply Swords : la lecture d'un emplacement de coffre ne crée plus de pile ni d'entrée de thread local pour le butin de pitié. |
 | `structure_lookup_uses_loaded_chunk` | `true` | Une recherche de structure sur un chunk entièrement chargé lit directement ce chunk au lieu de demander au système de chunks un statut plus ancien. |
 | `crabbersdelight_skip_empty_tackle_box_search` | `true` | Crabber's Delight : la recherche des 343 positions autour de chaque joueur, à chaque tick, est sautée quand les chunks chargés prouvent qu'elle ne trouve rien et ne change rien. |
+| `immersiveengineering_background_vein_save` | `true` | Immersive Engineering : la sauvegarde du monde ne fait plus que copier les gisements sur le thread du serveur. Le fichier est encodé, compressé et écrit sur le thread d'écriture de NeoForge. |
+| `immersiveengineering_vein_index` | `true` | Immersive Engineering : un nouveau chunk ou une colonne prospectée lit les gisements autour, au lieu de tous ceux de la dimension. |
+| `ftbquests_background_progress_save` | `true` | FTB Quests : le fichier de progression d'une équipe est mis en texte et écrit sur un thread d'écriture. |
 
 Ces réglages viennent de profils Spark des serveurs en production. Ce que chacun économise par appel, mesuré
 sur une copie du pack serveur :
@@ -1062,6 +1088,8 @@ sur une copie du pack serveur :
 | Recherche de structure sur un chunk chargé | 350 ns | 200 ns |
 | Recherche de boîte à pêche, rien autour | 15 µs | 300 ns |
 | Recherche de boîte à pêche, 2 coffres autour | 20 µs | 2 µs |
+| Sauvegarde de 2,4 millions de gisements, thread du serveur | 2,2 à 2,8 s | 50 à 100 ms |
+| Recherche de gisement, 2,1 millions dans la dimension | 25 ms | 0,03 ms |
 
 Chaque raccourci ne s'applique que lorsque l'original donnerait la même réponse sans rien changer :
 
@@ -1077,11 +1105,19 @@ Chaque raccourci ne s'applique que lorsque l'original donnerait la même répons
 - Crabber's Delight : lire une entité de bloc peut aussi charger le chunk, créer une entité de bloc en attente,
   en retirer une supprimée ou créer celle qui manque à un bloc. La recherche n'est sautée que si rien de tout cela
   ne peut arriver dans les chunks lus et s'ils ne contiennent aucune boîte à pêche. Tout le reste exécute l'original.
+- Sauvegarde d'Immersive Engineering : la copie contient chaque gisement avec son épuisement de cet instant, et un
+  changement fait pendant l'écriture part à la sauvegarde suivante. Le fichier est le même octet pour octet, et ne
+  remplace l'ancien qu'une fois complet. `save-all flush` et l'arrêt du serveur l'attendent.
+- Index d'Immersive Engineering : le code d'origine décide toujours, sur les gisements des neuf cellules de
+  128 blocs autour de la position, dans l'ordre de la liste. Une recherche sur 4096 est comparée à la liste entière.
+- FTB Quests : FTB Quests construit toujours les données sur le thread du serveur. Les fichiers sont écrits l'un
+  après l'autre, et un rechargement des quêtes, `save-all flush` et l'arrêt du serveur attendent le dernier.
+- Si l'un de ces trois échoue, le log le dit une fois, rien n'est perdu, et le code d'origine sert jusqu'au redémarrage.
 
 Les GameTests différentiels exécutent chaque patch désactivé puis activé depuis le même état, en dev et sur une
 copie du pack serveur (chaque type de recette du pack, les listes d'apparition de Twilight Forest, de vrais
-remplissages de coffres à graines fixes, 300 mondes aléatoires autour d'un joueur). FastSuite, Simply Swords et
-Crabber's Delight sont liés à leur bytecode : sur toute autre version, le patch se coupe seul avec un
+remplissages de coffres à graines fixes, 300 mondes aléatoires autour d'un joueur). Les patchs des autres
+mods sont liés à leur bytecode : sur toute autre version, le patch se coupe seul avec un
 avertissement et le mod garde son comportement. Au démarrage, le log indique si chaque patch est appliqué
 (`[sparework] ... patches applied: fastsuite=true ...`).
 

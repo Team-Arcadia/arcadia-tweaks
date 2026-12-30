@@ -1,5 +1,8 @@
 package com.teamarcadia.arcadiatweaks.neoforge.sparework;
 
+import net.minecraft.core.HolderLookup;
+
+import java.io.File;
 import java.lang.reflect.Method;
 
 /**
@@ -28,6 +31,36 @@ public final class SpareWorkPatchAudit {
 
     public static boolean crabbersDelightApplied() {
         return hasMethodNamed("alabaster.crabbersdelight.common.utils.TackleBoxProximity", "arcadia$skipEmptySearch");
+    }
+
+    public static boolean veinSaveApplied() {
+        try {
+            final Class<?> saveData = Class.forName("blusunrize.immersiveengineering.common.IESaveData", false, SpareWorkPatchAudit.class.getClassLoader());
+            saveData.getDeclaredMethod("save", File.class, HolderLookup.Provider.class);
+            return true;
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError e) {
+            return false;
+        }
+    }
+
+    public static boolean veinIndexApplied() {
+        final String handler = "blusunrize.immersiveengineering.api.excavator.ExcavatorHandler";
+        return hasMethodNamed(handler, "arcadia$veinsAroundColumn") && hasMethodNamed(handler, "arcadia$veinsAroundNewVein");
+    }
+
+    /** All or nothing: a write in the background is only safe when every reader waits for it. */
+    public static boolean ftbQuestsApplied() {
+        return FtbQuests.APPLIED;
+    }
+
+    /** Checked once: the answer is asked for each team file, and patched classes never change. */
+    private static final class FtbQuests {
+        private static final String FILE = "dev.ftb.mods.ftbquests.quest.ServerQuestFile";
+        static final boolean APPLIED = hasMethodNamed("dev.ftb.mods.ftbquests.quest.TeamData", "arcadia$writeInBackground")
+                && hasMethodNamed(FILE, "arcadia$waitBeforeReload")
+                && hasMethodNamed(FILE, "arcadia$saveRefusedFilesAgain")
+                && hasMethodNamed(FILE, "arcadia$finishBeforeUnload")
+                && hasMethodNamed("dev.ftb.mods.ftblibrary.snbt.SNBT", "arcadia$waitBeforeOrderChange");
     }
 
     private static boolean hasMethodNamed(String className, String part) {
