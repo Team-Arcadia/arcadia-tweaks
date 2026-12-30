@@ -25,7 +25,8 @@ import java.util.Map;
  * <p>Keys ({@code prefix} + name), means over the timed saves unless stated:
  * {@code EncodeMs}, {@code CopyMs}, {@code CompressMs}, {@code ServerThreadMs} (encode + copy: what an
  * autosave costs the tick), {@code ServerThreadMedianMs}, {@code ServerThreadMaxMs}, {@code TotalMs}
- * (encode + copy + compress), {@code Kb} (compressed size), {@code Saves}, and the save cache counters
+ * (encode + copy + compress), {@code Kb} (compressed size), {@code TagKb}
+ * (the tag in memory, as Minecraft counts it: what the cache keeps), {@code Saves}, and the save cache counters
  * of these saves: {@code CacheHits}, {@code CacheMisses}, {@code CacheVerifications}.
  *
  * @author vyrriox
@@ -50,6 +51,7 @@ final class RsSaveTimer {
         final double[] compress = new double[saves];
         final double[] serverThread = new double[saves];
         long bytes = 0;
+        long tagBytes = 0;
         final long hits0 = ArcadiaStorageSaveCache.hits();
         final long misses0 = ArcadiaStorageSaveCache.misses();
         final long verify0 = ArcadiaStorageSaveCache.verifications();
@@ -74,6 +76,7 @@ final class RsSaveTimer {
             compress[s] = (t3 - t2) / 1e6;
             serverThread[s] = (t2 - t0) / 1e6;
             bytes = bos.size();
+            tagBytes = tag.sizeInBytes();
         }
         out.put(prefix + "EncodeMs", mean(encode));
         out.put(prefix + "CopyMs", mean(copy));
@@ -86,6 +89,7 @@ final class RsSaveTimer {
         out.put(prefix + "ServerThreadMaxMs", sorted[sorted.length - 1]);
         out.put(prefix + "TotalMs", mean(serverThread) + mean(compress));
         out.put(prefix + "Kb", bytes / 1024.0);
+        out.put(prefix + "TagKb", tagBytes / 1024.0);
         out.put(prefix + "Saves", (double) saves);
         out.put(prefix + "CacheHits", (double) (ArcadiaStorageSaveCache.hits() - hits0));
         out.put(prefix + "CacheMisses", (double) (ArcadiaStorageSaveCache.misses() - misses0));
