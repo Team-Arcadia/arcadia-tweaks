@@ -17,8 +17,10 @@ import java.util.Optional;
  *       {@code LimitedPlatformStorage}) and only the NBT save context are cached;</li>
  *   <li>a cached result is reused only when the disk content version is the one it was made
  *       at, and only successful results are stored;</li>
- *   <li>every {@code verifyInterval}th save encodes the cached disks again: any difference logs
- *       one error, writes the fresh result and turns the cache off for the rest of the session;</li>
+ *   <li>every save encodes one cached disk out of {@code verifyInterval} again, so each disk is
+ *       compared once every {@code verifyInterval} saves without a save that pays for all of them:
+ *       any difference logs one error, writes the fresh result and turns the cache off for the
+ *       rest of the session;</li>
  *   <li>any exception thrown by the cache code is logged once, turns the cache off and the
  *       plain encoder result is used.</li>
  * </ul>
@@ -29,8 +31,10 @@ import java.util.Optional;
 public final class ArcadiaStorageSaveCache {
 
     private static volatile boolean disabledForSession;
+    private static boolean saving;
     private static long saveCount;
-    private static boolean verifyCurrentSave;
+    private static int verifyInterval;
+    private static int nextVerifySlot;
     private static long hits;
     private static long misses;
     private static long verifications;
@@ -38,9 +42,29 @@ public final class ArcadiaStorageSaveCache {
     private ArcadiaStorageSaveCache() {}
 
     /** Called at the start of every repository save. */
-    public static void onSaveStart(int verifyInterval) {
+    public static void onSaveStart(int interval) {
+        saving = true;
         saveCount++;
-        verifyCurrentSave = verifyInterval > 0 && saveCount % verifyInterval == 0;
+        verifyInterval = interval;
+    }
+
+    /** Called when a repository save returns. */
+    public static void onSaveEnd() {
+        saving = false;
+    }
+
+    /** Between the two calls above. Meaningful on the server thread only. */
+    public static boolean isSaving() {
+        return saving;
+    }
+
+    /** Spreads the disks over the verification interval, in the order they are created or loaded. */
+    public static int takeVerifySlot() {
+        return nextVerifySlot++ & Integer.MAX_VALUE;
+    }
+
+    private static boolean verifyInThisSave(ArcadiaVersionedStorage storage) {
+        return verifyInterval > 0 && (saveCount + storage.arcadia$getVerifySlot()) % verifyInterval == 0;
     }
 
     /**
@@ -67,16 +91,17 @@ public final class ArcadiaStorageSaveCache {
         long version = 0L;
         DataResult<T> cached = null;
         boolean usable;
+        boolean verify = false;
         try {
             version = storage.arcadia$getContentVersion();
             cached = (DataResult<T>) storage.arcadia$getCachedEncoding(version);
+            verify = verifyInThisSave(storage);
             usable = true;
         } catch (RuntimeException e) {
             fail(e);
             usable = false;
         }
 
-        final boolean verify = verifyCurrentSave;
         if (usable && cached != null && !verify) {
             hits++;
             return cached;
@@ -162,8 +187,10 @@ public final class ArcadiaStorageSaveCache {
     /** Test support: clears the session state and the counters. */
     public static void resetForTests() {
         disabledForSession = false;
+        saving = false;
         saveCount = 0L;
-        verifyCurrentSave = false;
+        verifyInterval = 0;
+        nextVerifySlot = 0;
         hits = 0L;
         misses = 0L;
         verifications = 0L;

@@ -4,6 +4,44 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ---
 
+## [0.3.2] - 2026-12-30
+
+### Fixed
+
+- **Refined Storage 2.0.10 to 2.0.15: the disk save cache works again** — since Refined Storage 2.0.10 the cache had switched itself off without a word, so every autosave encoded every storage disk of the world again on the server thread. Refined Storage added one method to its disk class, which only reads the "changed by" records, and the safety check refuses a class it does not know. It now accepts that method, only when its body is the plain read it is today; any other change still leaves Refined Storage alone. The saved data and the file format are the same.
+- **The startup log says what is really applied** — the line of the Refined Storage module showed the config, so it said the cache was on while it was off. It now also lists the patches found in the running game, and a warning starts with `ENABLED BUT NOT APPLIED` when one is missing on a dedicated server.
+- **Disk save cache: only used by the save of the world** — another mod that encodes disks with the same codec, as PlayerSync does when a player changes server, now always gets its own fresh copy, never the one kept for the next save.
+
+### Performance
+
+- **No more save that checks every disk at once** — the safety check used to encode all the cached disks again every 20th save, which made that save as long as without the cache. Each save now checks one disk out of 20, so every disk is still checked once every 20 saves. `storage_save_cache_verify_interval` keeps its meaning and its default.
+
+### Other changes
+
+- When the server stops, the log says how many disks were reused, encoded and checked, and whether a difference was found.
+- A server on 0.3.2 accepts players on an older ArcadiaTweaks, or without it: the mod has no packet, no registry entry and no synchronized config. A test now fails if one is ever added.
+- Built and tested against Refined Storage 2.0.15; the checks also pass with 2.0.9.
+- GameTests: an item Refined Storage refuses to save, a disk replaced under the same identifier (as PlayerSync does), an encoding outside a save, and the list of applied patches.
+
+### Correctifs
+
+- **Refined Storage 2.0.10 à 2.0.15 : le cache de sauvegarde des disques fonctionne à nouveau** — depuis Refined Storage 2.0.10, le cache s'était coupé sans rien dire, donc chaque sauvegarde automatique réencodait tous les disques de stockage du monde sur le thread serveur. Refined Storage a ajouté une méthode à sa classe de disque, qui ne fait que lire les informations « modifié par », et le contrôle de sécurité refuse une classe qu'il ne connaît pas. Il accepte maintenant cette méthode, seulement quand son contenu est la simple lecture d'aujourd'hui ; tout autre changement laisse toujours Refined Storage tranquille. Les données sauvegardées et le format du fichier sont les mêmes.
+- **Le log de démarrage dit ce qui est réellement appliqué** — la ligne du module Refined Storage affichait la configuration, donc elle disait le cache actif alors qu'il ne l'était pas. Elle liste maintenant aussi les correctifs trouvés dans le jeu lancé, et un avertissement commence par `ENABLED BUT NOT APPLIED` quand il en manque un sur un serveur dédié.
+- **Cache de sauvegarde des disques : utilisé seulement par la sauvegarde du monde** — un autre mod qui encode des disques avec le même codec, comme PlayerSync quand un joueur change de serveur, reçoit maintenant toujours sa propre copie fraîche, jamais celle gardée pour la sauvegarde suivante.
+
+### Performances
+
+- **Plus de sauvegarde qui vérifie tous les disques d'un coup** — le contrôle de sécurité réencodait tous les disques en cache une sauvegarde sur 20, et cette sauvegarde durait aussi longtemps que sans le cache. Chaque sauvegarde vérifie maintenant un disque sur 20, donc chaque disque reste vérifié une fois toutes les 20 sauvegardes. `storage_save_cache_verify_interval` garde son sens et sa valeur par défaut.
+
+### Autres changements
+
+- À l'arrêt du serveur, le log dit combien de disques ont été réutilisés, encodés et vérifiés, et si une différence a été trouvée.
+- Un serveur en 0.3.2 accepte les joueurs qui ont un ArcadiaTweaks plus ancien, ou qui ne l'ont pas : le mod n'a aucun paquet, aucune entrée de registre et aucune configuration synchronisée. Un test échoue désormais si l'un d'eux est ajouté.
+- Compilé et testé avec Refined Storage 2.0.15 ; les contrôles passent aussi avec la 2.0.9.
+- GameTests : un objet que Refined Storage refuse de sauvegarder, un disque remplacé sous le même identifiant (comme le fait PlayerSync), un encodage hors sauvegarde, et la liste des correctifs appliqués.
+
+---
+
 ## [0.3.1] - 2026-11-06
 
 ### Fixed

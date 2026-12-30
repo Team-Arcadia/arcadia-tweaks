@@ -17,4 +17,7 @@ public interface ArcadiaVersionedStorage {
     Object arcadia$getCachedEncoding(long contentVersion);
 
     void arcadia$setCachedEncoding(long contentVersion, Object encoding);
+
+    /** Position of this disk in the verification round, fixed for its lifetime. */
+    int arcadia$getVerifySlot();
 }

@@ -13,6 +13,7 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -30,6 +31,7 @@ public final class ArcadiaTweaksNeoForge {
         modBus.addListener(this::onCommonSetup);
         registerGameTestsIfPresent(modBus);
         NeoForge.EVENT_BUS.addListener(this::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(this::onServerStopped);
         NeoForge.EVENT_BUS.addListener(ArcadiaAdminCommand::register);
 
         ArcadiaTweaks.LOGGER.info("ArcadiaTweaks loaded.");
@@ -77,6 +79,12 @@ public final class ArcadiaTweaksNeoForge {
     private void onServerStarting(ServerStartingEvent event) {
         for (ArcadiaModule m : ModuleRegistry.active()) {
             m.onServerStarting();
+        }
+    }
+
+    private void onServerStopped(ServerStoppedEvent event) {
+        for (ArcadiaModule m : ModuleRegistry.active()) {
+            m.onServerStopped();
         }
     }
 }
