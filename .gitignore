@@ -43,3 +43,6 @@ CLAUDE.md
 test-procedures/
 TEST_PROCEDURE_*.html
 _temp/
+reports/
+ERROR_LOG.md
+curseforge/
