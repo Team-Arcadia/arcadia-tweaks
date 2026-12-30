@@ -11,4 +11,7 @@ public interface ArcadiaModule {
     default void onCommonSetup() {}
 
     default void onServerStarting() {}
+
+    /** After the last world save. */
+    default void onServerStopped() {}
 }

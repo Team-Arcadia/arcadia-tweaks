@@ -1,6 +1,7 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage;
 
 import com.refinedmods.refinedstorage.api.core.Action;
+import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaStorageSaveCache;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaVersionedStorage;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -33,6 +34,7 @@ public abstract class PlatformStorageMixin implements ArcadiaVersionedStorage {
     @Unique private long arcadia$contentVersion;
     @Unique private long arcadia$encodedVersion = -1L;
     @Unique private Object arcadia$encoding;
+    @Unique private final int arcadia$verifySlot = ArcadiaStorageSaveCache.takeVerifySlot();
 
     @ModifyVariable(
             method = "insert(Lcom/refinedmods/refinedstorage/api/resource/ResourceKey;JLcom/refinedmods/refinedstorage/api/core/Action;Lcom/refinedmods/refinedstorage/api/storage/Actor;)J",
@@ -78,5 +80,11 @@ public abstract class PlatformStorageMixin implements ArcadiaVersionedStorage {
     public void arcadia$setCachedEncoding(long contentVersion, Object encoding) {
         arcadia$encodedVersion = contentVersion;
         arcadia$encoding = encoding;
+    }
+
+    @Override
+    @Unique
+    public int arcadia$getVerifySlot() {
+        return arcadia$verifySlot;
     }
 }

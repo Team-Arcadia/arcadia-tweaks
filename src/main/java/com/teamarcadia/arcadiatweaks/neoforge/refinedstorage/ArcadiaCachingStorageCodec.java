@@ -5,13 +5,15 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.modules.refinedstorage.RefinedStorageRuntimeFlags;
 import net.minecraft.nbt.EndTag;
 import net.minecraft.resources.RegistryOps;
 
 /**
  * S3 - wraps the per-disk codec of RS2 {@code StorageRepositoryImpl} (the value codec of its
  * {@code ErrorHandlingMapCodec}). Decoding is passed through unchanged; encoding goes through
- * {@link ArcadiaStorageSaveCache}.
+ * {@link ArcadiaStorageSaveCache} during a save of the repository only. PlayerSync encodes disks with
+ * this codec too: it always gets a fresh tag, never the one kept for the next save.
  *
  * @author vyrriox
  */
@@ -33,7 +35,9 @@ public final class ArcadiaCachingStorageCodec<V> implements Codec<V> {
         if (!(input instanceof ArcadiaVersionedStorage)) {
             return delegate.encode(input, ops, prefix);
         }
-        return ArcadiaStorageSaveCache.encode(delegate, input, ops, prefix, enabled(), isNbtSaveContext(ops, prefix));
+        return ArcadiaStorageSaveCache.encode(delegate, input, ops, prefix, enabled(),
+                RefinedStorageRuntimeFlags.onServerThread() && ArcadiaStorageSaveCache.isSaving()
+                        && isNbtSaveContext(ops, prefix));
     }
 
     /** RS saves with {@code provider.createSerializationContext(NbtOps.INSTANCE)} and an empty prefix. */

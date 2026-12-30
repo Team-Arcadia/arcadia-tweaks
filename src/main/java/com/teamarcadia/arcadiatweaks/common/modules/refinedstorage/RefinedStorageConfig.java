@@ -59,7 +59,8 @@ public final class RefinedStorageConfig {
 
         storageSaveCacheVerifyInterval = b
                 .comment(
-                        "S3 - Safety net: every Nth save, encode the cached disks again and compare.",
+                        "S3 - Safety net: every save, encode one cached disk out of N again and compare, so",
+                        "each unchanged disk is checked once every N saves.",
                         "On any difference one error is logged, the fresh data is written and the cache is",
                         "turned off until the next restart. 0 never verifies."
                 )

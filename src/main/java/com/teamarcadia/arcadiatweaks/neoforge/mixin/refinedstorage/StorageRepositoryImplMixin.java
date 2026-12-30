@@ -70,6 +70,12 @@ public abstract class StorageRepositoryImplMixin {
         }
     }
 
+    @Inject(method = "save(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;",
+            at = @At("RETURN"), require = 1)
+    private void arcadia$onSaveEnd(CompoundTag tag, HolderLookup.Provider registries, CallbackInfoReturnable<CompoundTag> cir) {
+        ArcadiaStorageSaveCache.onSaveEnd();
+    }
+
     @Unique
     private static void arcadia$selfCheckVersionTracking() {
         try {

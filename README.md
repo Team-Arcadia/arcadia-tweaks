@@ -2,7 +2,7 @@
 
 Umbrella mod-patch for the **Arcadia** modpack. Mostly server-side, non-invasive, Mixin-based optimizations and tweaks for NeoForge **1.21.1** (build 21.1.221+). The Mekanism module also contains one optional client-side rendering safety patch, and two crash fixes apply on the client (Copycats+ chunk meshes, block entity maps of client chunks).
 
-Current version: **0.3.1** (see [CHANGELOG.md](CHANGELOG.md)).
+Current version: **0.3.2** (see [CHANGELOG.md](CHANGELOG.md)).
 
 | Module | Target | Kind |
 |--------|--------|------|
@@ -215,6 +215,8 @@ Drop the jar into your server `mods/` folder. For the Mekanism M4 rendering safe
 
 Install `arcadiatweaks-<version>.jar`, the published jar: it carries every module. The entity movement guard applies on dedicated servers only. Keep only one ArcadiaTweaks jar in `mods/` (remove an older `-all` or single-module jar).
 
+The server and its players do not need the same version: ArcadiaTweaks sends no packet, adds no registry entry and synchronizes no config, so an updated server still accepts players on an older version, or without the mod. Players update to get the client fixes (Copycats+, Macaw's Doors, chunk rendering).
+
 The config file is generated on first run at:
 
 ```
@@ -310,13 +312,15 @@ idle_backoff_max_ticks = 10
 | `activeness_check_interval_ticks` | `20` | Best conservative value. A redstone/energy/network change lands at most `interval - 1` ticks earlier or later than in plain Refined Storage. |
 | `single_component_lookup_enabled` | `true` | One hash lookup instead of two for every network component access. Same results, same exception for a missing component. |
 | `storage_save_cache_enabled` | `true` | Reuses the encoded form of storage disks that did not change since the last autosave, instead of re-encoding every disk of the world. The saved data is identical. |
-| `storage_save_cache_verify_interval` | `20` | Safety net: every Nth save re-encodes the cached disks and compares. On any difference the cache turns itself off until the next restart. `0` never verifies. |
+| `storage_save_cache_verify_interval` | `20` | Safety net: every save re-encodes one cached disk out of N and compares, so each unchanged disk is checked once every N saves. On any difference the cache turns itself off until the next restart. `0` never verifies. |
 | `quiet_hot_debug_logs_enabled` | `true` | Drops two Refined Storage debug log lines written from the tick loop ("External storage has changed", transmitter retry). Only `logs/debug.log` changes. |
 | `autocrafting_live_storage_view_enabled` | `true` | A1. Autocrafting calculations on the server thread read the network instead of copying its whole content first. An exporter, interface or constructor with an autocrafting upgrade that asks for an item it cannot craft runs at least two calculations per filter and work cycle; on a network of thousands of resources the copy was most of their cost. Same results; crafting previews keep the copy. |
 | `importer_idle_backoff_enabled` | `true` | B1. An importer whose attempts move nothing tries again after 2 ticks, then 4, 8... up to `idle_backoff_max_ticks`, and is back to every work cycle as soon as something moves. Energy use is unchanged. |
 | `exporter_idle_backoff_enabled` | `true` | B2. Same rule for an exporter whose filters export nothing (destination full, item missing). Starting an autocrafting task counts as activity. |
 | `autocrafting_sink_backoff_enabled` | `true` | B3. Same rule for a processing step of a running autocrafting task whose machine (or autocrafter lock) refuses the next batch of inputs. |
 | `idle_backoff_max_ticks` | `10` | Longest time between two attempts of an idle node. The first item after an idle period moves at most this many ticks later than in plain Refined Storage; a node whose own cycle is this slow (no speed upgrades) is never slowed down. |
+
+At startup the log says which strategies are really applied (`[refinedstorage] ... patches applied: S1=true S2=true S3=true ...`). When Refined Storage changed too much for one of them, a warning starts with `ENABLED BUT NOT APPLIED` and Refined Storage runs without it. The disk save cache knows Refined Storage up to 2.0.9 and 2.0.10 to 2.0.15.
 
 Use `10` if you want quicker redstone/energy activeness response. Use `1` to
 disable coalescing without disabling the whole module.
@@ -590,7 +594,7 @@ Authors: Curveo, Team Arcadia, vyrriox
 
 Mod-patch parapluie pour le modpack **Arcadia**. Optimisations et ajustements en grande partie côté serveur, non invasifs, basés sur Mixin, pour NeoForge **1.21.1** (build 21.1.221+). Le module Mekanism contient aussi un correctif optionnel de sécurité du rendu côté client, et deux correctifs de crash s'appliquent sur le client (meshes de chunks avec Copycats+, tables de block entities des chunks client).
 
-Version actuelle : **0.3.1** (voir [CHANGELOG.md](CHANGELOG.md)).
+Version actuelle : **0.3.2** (voir [CHANGELOG.md](CHANGELOG.md)).
 
 | Module | Cible | Type |
 |--------|-------|------|
@@ -803,6 +807,8 @@ Déposer le jar dans le dossier `mods/` du serveur. Pour le correctif de sécuri
 
 Installer `arcadiatweaks-<version>.jar`, le jar publié : il contient tous les modules. Le garde-fou de mouvement des entités ne s'applique que sur les serveurs dédiés. Ne garder qu'un seul jar ArcadiaTweaks dans `mods/` (retirer un ancien jar `-all` ou à module unique).
 
+Le serveur et ses joueurs n'ont pas besoin de la même version : ArcadiaTweaks n'envoie aucun paquet, n'ajoute aucune entrée de registre et ne synchronise aucune configuration. Un serveur à jour accepte donc toujours les joueurs qui ont une version plus ancienne, ou qui n'ont pas le mod. Les joueurs se mettent à jour pour recevoir les correctifs client (Copycats+, Macaw's Doors, rendu des chunks).
+
 Le fichier de configuration est généré au premier lancement à l'emplacement suivant :
 
 ```
@@ -898,13 +904,15 @@ idle_backoff_max_ticks = 10
 | `activeness_check_interval_ticks` | `20` | Meilleure valeur prudente. Un changement de redstone, d'énergie ou de réseau arrive au plus `interval - 1` ticks plus tôt ou plus tard que dans Refined Storage normal. |
 | `single_component_lookup_enabled` | `true` | Une seule recherche dans la table au lieu de deux pour chaque accès à un composant du réseau. Mêmes résultats, même exception pour un composant absent. |
 | `storage_save_cache_enabled` | `true` | Réutilise la forme encodée des disques de stockage inchangés depuis la dernière sauvegarde automatique, au lieu de réencoder tous les disques du monde. Les données sauvegardées sont identiques. |
-| `storage_save_cache_verify_interval` | `20` | Filet de sécurité : une sauvegarde sur N réencode les disques en cache et compare. À la moindre différence, le cache se coupe jusqu'au prochain redémarrage. `0` ne vérifie jamais. |
+| `storage_save_cache_verify_interval` | `20` | Filet de sécurité : chaque sauvegarde réencode un disque en cache sur N et compare, donc chaque disque inchangé est vérifié une fois toutes les N sauvegardes. À la moindre différence, le cache se coupe jusqu'au prochain redémarrage. `0` ne vérifie jamais. |
 | `quiet_hot_debug_logs_enabled` | `true` | Supprime deux lignes de log debug de Refined Storage écrites depuis la boucle de tick (« External storage has changed », nouvel essai des transmetteurs). Seul `logs/debug.log` change. |
 | `autocrafting_live_storage_view_enabled` | `true` | A1. Les calculs d'autocrafting faits sur le thread serveur lisent le réseau au lieu d'en copier d'abord tout le contenu. Un exporter, une interface ou un constructeur avec upgrade d'autocrafting qui demande un objet impossible à crafter lance au moins deux calculs par filtre et par cycle ; sur un réseau de milliers d'objets, la copie faisait l'essentiel de leur coût. Mêmes résultats ; les aperçus de craft gardent la copie. |
 | `importer_idle_backoff_enabled` | `true` | B1. Un importer dont les essais ne déplacent rien réessaie après 2 ticks, puis 4, 8... jusqu'à `idle_backoff_max_ticks`, et revient à chaque cycle de travail dès que quelque chose bouge. La consommation d'énergie ne change pas. |
 | `exporter_idle_backoff_enabled` | `true` | B2. Même règle pour un exporter dont les filtres n'exportent rien (destination pleine, objet absent). Lancer une tâche d'autocrafting compte comme une activité. |
 | `autocrafting_sink_backoff_enabled` | `true` | B3. Même règle pour une étape de traitement d'une tâche d'autocrafting en cours dont la machine (ou le verrou de l'autocrafter) refuse le lot d'ingrédients suivant. |
 | `idle_backoff_max_ticks` | `10` | Temps maximal entre deux essais d'un nœud inactif. Le premier objet après une période d'attente bouge au plus ce nombre de ticks plus tard que dans Refined Storage normal ; un nœud dont le cycle est déjà aussi lent (sans upgrade de vitesse) n'est jamais ralenti. |
+
+Au démarrage, le log dit quelles stratégies sont réellement appliquées (`[refinedstorage] ... patches applied: S1=true S2=true S3=true ...`). Quand Refined Storage a trop changé pour l'une d'elles, un avertissement commence par `ENABLED BUT NOT APPLIED` et Refined Storage tourne sans elle. Le cache de sauvegarde des disques connaît Refined Storage jusqu'à la 2.0.9 et de la 2.0.10 à la 2.0.15.
 
 Utiliser `10` pour une réponse plus rapide de l'état d'activité à la redstone ou à l'énergie. Utiliser `1` pour
 désactiver le regroupement sans désactiver tout le module.
