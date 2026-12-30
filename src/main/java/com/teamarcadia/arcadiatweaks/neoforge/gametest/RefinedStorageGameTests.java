@@ -1,5 +1,6 @@
 package com.teamarcadia.arcadiatweaks.neoforge.gametest;
 
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.refinedmods.refinedstorage.api.core.Action;
 import com.refinedmods.refinedstorage.api.core.component.ComponentMap;
@@ -22,6 +23,7 @@ import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.refinedstorage.RefinedStorageRuntimeFlags;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaActivenessDebounce;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaCachingStorageCodec;
+import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaRefinedStoragePatchAudit;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaStorageSaveCache;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaVersionedStorage;
 import net.minecraft.core.BlockPos;
@@ -34,10 +36,12 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -471,6 +475,120 @@ public final class RefinedStorageGameTests {
             config.restore();
             ArcadiaStorageSaveCache.resetForTests();
         }
+        helper.succeed();
+    }
+
+    /**
+     * RS 2.0.15 leaves out of the save an item nested deeper than the 508 levels NBT can load. The cache must keep
+     * the same bytes as a plain save: the item stays out, everything else stays in.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    public static void rsStorageSaveCacheKeepsRefusedResourcesOut(GameTestHelper helper) {
+        final StorageCacheConfig config = StorageCacheConfig.capture();
+        try {
+            config.apply(true, 0);
+            ArcadiaStorageSaveCache.resetForTests();
+            final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+            CompoundTag nested = new CompoundTag();
+            for (int depth = 0; depth < 510; depth++) {
+                final CompoundTag outer = new CompoundTag();
+                outer.put("n", nested);
+                nested = outer;
+            }
+            final StorageRepositoryImpl repository = new StorageRepositoryImpl();
+            final SerializableStorage disk = createDisks(repository, new Random(11L), 1).getFirst().storage();
+            disk.insert(new ItemResource(Items.STONE), 64, Action.EXECUTE, Actor.EMPTY);
+            final CompoundTag withoutNested = save(repository, registries, false);
+            disk.insert(new ItemResource(Items.PAPER, DataComponentPatch.builder()
+                    .set(DataComponents.CUSTOM_DATA, CustomData.of(nested)).build()), 1, Action.EXECUTE, Actor.EMPTY);
+
+            final CompoundTag plain = save(repository, registries, false);
+            helper.assertTrue(Arrays.equals(bytes(plain), bytes(withoutNested)), "RS leaves the nested item out of the save");
+            helper.assertTrue(Arrays.equals(bytes(save(repository, registries, true)), bytes(plain)), "first cached save");
+            helper.assertTrue(Arrays.equals(bytes(save(repository, registries, true)), bytes(plain)), "reused save");
+            helper.assertFalse(ArcadiaStorageSaveCache.isDisabledForSession(), "no mismatch or failure");
+        } finally {
+            config.restore();
+            ArcadiaStorageSaveCache.resetForTests();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * PlayerSync puts another disk under an identifier the world already knows when a player changes server.
+     * The save must hold the new disk, and a removed disk must not come back.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    public static void rsStorageSaveCacheFollowsReplacedDisks(GameTestHelper helper) {
+        final StorageCacheConfig config = StorageCacheConfig.capture();
+        try {
+            config.apply(true, 0);
+            ArcadiaStorageSaveCache.resetForTests();
+            final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+            final StorageRepositoryImpl repository = new StorageRepositoryImpl();
+            final Disk first = createDisks(repository, new Random(12L), 1).getFirst();
+            first.storage().insert(new ItemResource(Items.STONE), 64, Action.EXECUTE, Actor.EMPTY);
+            final CompoundTag before = save(repository, registries, true);
+            save(repository, registries, true);
+
+            final SerializableStorage replacement = StorageTypes.ITEM.create(null, repository::markAsChanged);
+            replacement.insert(new ItemResource(Items.DIAMOND), 3, Action.EXECUTE, Actor.EMPTY);
+            repository.remove(first.id());
+            repository.set(first.id(), replacement);
+            final CompoundTag after = save(repository, registries, true);
+            helper.assertFalse(Arrays.equals(bytes(after), bytes(before)), "the old disk is not saved again");
+            helper.assertTrue(Arrays.equals(bytes(after), bytes(save(repository, registries, false))), "same bytes as a plain save");
+            assertSameContent(helper, replacement, new StorageRepositoryImpl(after, registries).get(first.id()).orElseThrow());
+
+            repository.remove(first.id());
+            helper.assertTrue(new StorageRepositoryImpl(save(repository, registries, true), registries).get(first.id()).isEmpty(),
+                    "a removed disk stays removed");
+        } finally {
+            config.restore();
+            ArcadiaStorageSaveCache.resetForTests();
+        }
+        helper.succeed();
+    }
+
+    /** Another mod that encodes a disk with the codec of the repository gets its own tag, not the one kept for the next save. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 100)
+    @SuppressWarnings("unchecked")
+    public static void rsStorageSaveCacheIsOnlyUsedBySaves(GameTestHelper helper) throws ReflectiveOperationException {
+        final StorageCacheConfig config = StorageCacheConfig.capture();
+        try {
+            config.apply(true, 0);
+            ArcadiaStorageSaveCache.resetForTests();
+            final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+            final StorageRepositoryImpl repository = new StorageRepositoryImpl();
+            final Disk disk = createDisks(repository, new Random(13L), 1).getFirst();
+            disk.storage().insert(new ItemResource(Items.STONE), 64, Action.EXECUTE, Actor.EMPTY);
+            final CompoundTag before = save(repository, registries, true);
+
+            final Method createCodec = StorageRepositoryImpl.class.getDeclaredMethod("createCodec", Runnable.class);
+            createCodec.setAccessible(true);
+            final Codec<Map<UUID, SerializableStorage>> codec =
+                    (Codec<Map<UUID, SerializableStorage>>) createCodec.invoke(null, (Runnable) () -> { });
+            final CompoundTag borrowed = (CompoundTag) codec.encodeStart(
+                    registries.createSerializationContext(NbtOps.INSTANCE), Map.of(disk.id(), disk.storage())).getOrThrow();
+            helper.assertTrue(ArcadiaStorageSaveCache.hits() == 0, "an encoding outside a save does not use the cache");
+            borrowed.getCompound(disk.id().toString()).getAllKeys().clear();
+
+            helper.assertTrue(Arrays.equals(bytes(save(repository, registries, true)), bytes(before)), "the next save is untouched");
+            helper.assertTrue(ArcadiaStorageSaveCache.hits() == 1, "and reuses the disk");
+        } finally {
+            config.restore();
+            ArcadiaStorageSaveCache.resetForTests();
+        }
+        helper.succeed();
+    }
+
+    /** The startup log and its warning rely on these: every patch is applied on this Refined Storage version. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 20)
+    public static void rsPatchAuditSeesEveryPatch(GameTestHelper helper) {
+        helper.assertTrue(ArcadiaRefinedStoragePatchAudit.activenessCoalescingApplied(), "S1");
+        helper.assertTrue(ArcadiaRefinedStoragePatchAudit.componentLookupApplied(), "S2");
+        helper.assertTrue(ArcadiaRefinedStoragePatchAudit.storageSaveCacheApplied(), "S3");
+        helper.assertTrue(ArcadiaRefinedStoragePatchAudit.quietDebugLogsApplied(), "S4");
         helper.succeed();
     }
 

@@ -10,6 +10,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -32,6 +34,7 @@ final class ArcadiaStorageSaveCacheTest {
         Object encoding;
         String content = "a";
         boolean failCacheRead;
+        final int verifySlot = ArcadiaStorageSaveCache.takeVerifySlot();
 
         void write(String newContent) {
             version++;
@@ -55,6 +58,11 @@ final class ArcadiaStorageSaveCacheTest {
         public void arcadia$setCachedEncoding(long contentVersion, Object encoding) {
             this.encodedVersion = contentVersion;
             this.encoding = encoding;
+        }
+
+        @Override
+        public int arcadia$getVerifySlot() {
+            return verifySlot;
         }
     }
 
@@ -194,5 +202,30 @@ final class ArcadiaStorageSaveCacheTest {
         // Saves 1..6 of this loop are global saves 2..7: saves 3 and 6 verify.
         assertEquals(2, ArcadiaStorageSaveCache.verifications());
         assertEquals(1 + 2, encoder.calls);
+    }
+
+    @Test
+    void verificationIsSpreadAndReachesEveryDiskOnce() {
+        final int interval = 20;
+        final FakeDisk[] disks = new FakeDisk[200];
+        Arrays.setAll(disks, i -> new FakeDisk());
+        ArcadiaStorageSaveCache.onSaveStart(interval);
+        for (FakeDisk each : disks) {
+            ArcadiaStorageSaveCache.encode(encoder, each, OPS, OPS.empty(), true, true);
+        }
+        final int[] checked = new int[disks.length];
+        for (int save = 0; save < interval; save++) {
+            ArcadiaStorageSaveCache.onSaveStart(interval);
+            final int before = encoder.calls;
+            for (int i = 0; i < disks.length; i++) {
+                final int calls = encoder.calls;
+                ArcadiaStorageSaveCache.encode(encoder, disks[i], OPS, OPS.empty(), true, true);
+                checked[i] += encoder.calls - calls;
+            }
+            assertEquals(disks.length / interval, encoder.calls - before, "no save pays for all the disks");
+        }
+        for (int count : checked) {
+            assertEquals(1, count);
+        }
     }
 }

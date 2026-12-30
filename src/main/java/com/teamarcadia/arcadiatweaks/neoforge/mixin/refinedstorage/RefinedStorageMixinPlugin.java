@@ -52,7 +52,7 @@ public final class RefinedStorageMixinPlugin implements IMixinConfigPlugin {
     private static final String DEBUG_TWO_ARGS = "(Ljava/lang/String;Ljava/lang/Object;Ljava/lang/Object;)V";
 
     /**
-     * Methods of the disk classes in RS 2.0.9. A disk's saved content must only change through
+     * Methods of the disk classes up to RS 2.0.9. A disk's saved content must only change through
      * insert, extract and load; any method added or removed by a future RS version turns S3 off.
      */
     static final Set<String> PLATFORM_STORAGE_METHODS = Set.of(
@@ -64,6 +64,11 @@ public final class RefinedStorageMixinPlugin implements IMixinConfigPlugin {
             "findTrackedResourceByActorType (Lcom/refinedmods/refinedstorage/api/resource/ResourceKey;Ljava/lang/Class;)Ljava/util/Optional;",
             "lambda$load$0 (Lcom/refinedmods/refinedstorage/api/resource/ResourceKey;Lcom/refinedmods/refinedstorage/common/storage/StorageCodecs$StorageChangedByAt;)V"
     );
+    private static final String COLLECT_TRACKED_DESC = "(Ljava/lang/Class;Ljava/util/Set;Ljava/util/function/BiConsumer;)V";
+    /** Added to PlatformStorage by RS 2.0.10. Reads the "changed by" records, so S3 only accepts it as a plain delegation. */
+    static final String COLLECT_TRACKED_METHOD = "collectTrackedResourcesByActorType " + COLLECT_TRACKED_DESC;
+    private static final List<String> COLLECT_TRACKED_CALLS = List.of(
+            "com/refinedmods/refinedstorage/api/storage/tracked/TrackedStorageRepository." + COLLECT_TRACKED_METHOD);
     static final Set<String> LIMITED_PLATFORM_STORAGE_METHODS = Set.of(
             "<init> (Lcom/refinedmods/refinedstorage/api/storage/limited/LimitedStorageImpl;Lcom/refinedmods/refinedstorage/common/api/storage/StorageType;Lcom/refinedmods/refinedstorage/api/storage/tracked/TrackedStorageRepository;Ljava/lang/Runnable;)V",
             "getCapacity ()J"
@@ -192,8 +197,25 @@ public final class RefinedStorageMixinPlugin implements IMixinConfigPlugin {
         return storageSaveCacheCompatible;
     }
 
+    /**
+     * True for the exact methods of RS 2.0.9, or those plus the read-only method of RS 2.0.10 to 2.0.15.
+     *
+     * @param declared            methods of PlatformStorage, null when the class is absent
+     * @param collectTrackedCalls calls made by the added method, null when it is absent
+     */
+    static boolean platformStorageMethodsKnown(Set<String> declared, List<String> collectTrackedCalls) {
+        if (PLATFORM_STORAGE_METHODS.equals(declared)) {
+            return true;
+        }
+        final Set<String> withCollectTracked = new HashSet<>(PLATFORM_STORAGE_METHODS);
+        withCollectTracked.add(COLLECT_TRACKED_METHOD);
+        return withCollectTracked.equals(declared) && COLLECT_TRACKED_CALLS.equals(collectTrackedCalls);
+    }
+
     private static boolean computeStorageSaveCacheCompatible() {
-        return PLATFORM_STORAGE_METHODS.equals(ArcadiaMixinTargetInspector.declaredMethods(PLATFORM_STORAGE))
+        return platformStorageMethodsKnown(ArcadiaMixinTargetInspector.declaredMethods(PLATFORM_STORAGE),
+                        ArcadiaMixinTargetInspector.methodCallsInMethod(
+                                PLATFORM_STORAGE, "collectTrackedResourcesByActorType", COLLECT_TRACKED_DESC))
                 && LIMITED_PLATFORM_STORAGE_METHODS.equals(ArcadiaMixinTargetInspector.declaredMethods(LIMITED_PLATFORM_STORAGE))
                 && PROXY_STORAGE_METHODS.equals(ArcadiaMixinTargetInspector.declaredMethods(PROXY_STORAGE))
                 && ArcadiaMixinTargetInspector.hasField(PROXY_STORAGE, "delegate", "Lcom/refinedmods/refinedstorage/api/storage/Storage;")
