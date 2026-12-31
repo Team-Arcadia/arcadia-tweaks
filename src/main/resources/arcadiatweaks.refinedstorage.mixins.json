@@ -12,6 +12,7 @@
     "ComponentMapMixin",
     "PlatformStorageMixin",
     "StorageRepositoryImplMixin",
+    "SavedDataSkipCopyMixin",
     "ExternalStorageDebugLogMixin",
     "NetworkTransmitterDebugLogMixin",
     "CraftingStateLiveViewMixin",

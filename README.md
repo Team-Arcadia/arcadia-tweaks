@@ -300,6 +300,7 @@ activeness_check_interval_ticks = 20
 single_component_lookup_enabled = true
 storage_save_cache_enabled = true
 storage_save_cache_verify_interval = 20
+storage_save_skip_copy_enabled = true
 quiet_hot_debug_logs_enabled = true
 autocrafting_live_storage_view_enabled = true
 importer_idle_backoff_enabled = true
@@ -315,6 +316,7 @@ idle_backoff_max_ticks = 10
 | `single_component_lookup_enabled` | `true` | One hash lookup instead of two for every network component access. Same results, same exception for a missing component. |
 | `storage_save_cache_enabled` | `true` | Reuses the encoded form of storage disks that did not change since the last autosave, instead of re-encoding every disk of the world. The saved data is identical. |
 | `storage_save_cache_verify_interval` | `20` | Safety net: every save re-encodes one cached disk out of N and compares, so each unchanged disk is checked once every N saves. On any difference the cache turns itself off until the next restart. `0` never verifies. |
+| `storage_save_skip_copy_enabled` | `true` | S5. A disk kept by the save cache is copied once, when it is encoded, instead of at every autosave. NeoForge copies the whole saved data on the server thread before writing it in the background, in case a mod still changes a tag it gave; everything the cache did not make is still copied. Same file. Needs `storage_save_cache_enabled`. |
 | `quiet_hot_debug_logs_enabled` | `true` | Drops two Refined Storage debug log lines written from the tick loop ("External storage has changed", transmitter retry). Only `logs/debug.log` changes. |
 | `autocrafting_live_storage_view_enabled` | `true` | A1. Autocrafting calculations on the server thread read the network instead of copying its whole content first. An exporter, interface or constructor with an autocrafting upgrade that asks for an item it cannot craft runs at least two calculations per filter and work cycle; on a network of thousands of resources the copy was most of their cost. Same results; crafting previews keep the copy. |
 | `importer_idle_backoff_enabled` | `true` | B1. An importer whose attempts move nothing tries again after 2 ticks, then 4, 8... up to `idle_backoff_max_ticks`, and is back to every work cycle as soon as something moves. Energy use is unchanged. |
@@ -910,6 +912,7 @@ activeness_check_interval_ticks = 20
 single_component_lookup_enabled = true
 storage_save_cache_enabled = true
 storage_save_cache_verify_interval = 20
+storage_save_skip_copy_enabled = true
 quiet_hot_debug_logs_enabled = true
 autocrafting_live_storage_view_enabled = true
 importer_idle_backoff_enabled = true
@@ -925,6 +928,7 @@ idle_backoff_max_ticks = 10
 | `single_component_lookup_enabled` | `true` | Une seule recherche dans la table au lieu de deux pour chaque accès à un composant du réseau. Mêmes résultats, même exception pour un composant absent. |
 | `storage_save_cache_enabled` | `true` | Réutilise la forme encodée des disques de stockage inchangés depuis la dernière sauvegarde automatique, au lieu de réencoder tous les disques du monde. Les données sauvegardées sont identiques. |
 | `storage_save_cache_verify_interval` | `20` | Filet de sécurité : chaque sauvegarde réencode un disque en cache sur N et compare, donc chaque disque inchangé est vérifié une fois toutes les N sauvegardes. À la moindre différence, le cache se coupe jusqu'au prochain redémarrage. `0` ne vérifie jamais. |
+| `storage_save_skip_copy_enabled` | `true` | S5. Un disque gardé par le cache de sauvegarde est copié une fois, quand il est encodé, au lieu de l'être à chaque sauvegarde automatique. NeoForge copie toutes les données sur le thread du serveur avant de les écrire en arrière-plan, au cas où un mod modifierait encore un tag qu'il a donné ; tout ce que le cache n'a pas fait lui-même est toujours copié. Même fichier. Demande `storage_save_cache_enabled`. |
 | `quiet_hot_debug_logs_enabled` | `true` | Supprime deux lignes de log debug de Refined Storage écrites depuis la boucle de tick (« External storage has changed », nouvel essai des transmetteurs). Seul `logs/debug.log` change. |
 | `autocrafting_live_storage_view_enabled` | `true` | A1. Les calculs d'autocrafting faits sur le thread serveur lisent le réseau au lieu d'en copier d'abord tout le contenu. Un exporter, une interface ou un constructeur avec upgrade d'autocrafting qui demande un objet impossible à crafter lance au moins deux calculs par filtre et par cycle ; sur un réseau de milliers d'objets, la copie faisait l'essentiel de leur coût. Mêmes résultats ; les aperçus de craft gardent la copie. |
 | `importer_idle_backoff_enabled` | `true` | B1. Un importer dont les essais ne déplacent rien réessaie après 2 ticks, puis 4, 8... jusqu'à `idle_backoff_max_ticks`, et revient à chaque cycle de travail dès que quelque chose bouge. La consommation d'énergie ne change pas. |

@@ -35,6 +35,7 @@ public final class RefinedStorageModule implements ArcadiaModule {
                 new Strategy("S2", config.singleComponentLookup.get(), ArcadiaRefinedStoragePatchAudit.componentLookupApplied()),
                 new Strategy("S3", config.storageSaveCache.get(), ArcadiaRefinedStoragePatchAudit.storageSaveCacheApplied()),
                 new Strategy("S4", config.quietHotDebugLogs.get(), ArcadiaRefinedStoragePatchAudit.quietDebugLogsApplied()),
+                new Strategy("S5", config.storageSaveSkipCopy.get(), ArcadiaRefinedStoragePatchAudit.saveSkipCopyApplied()),
                 new Strategy("A1", config.autocraftingLiveView.get(), ArcadiaRefinedStoragePatchAudit.liveViewApplied()),
                 new Strategy("B1", config.importerIdleBackoff.get(), ArcadiaRefinedStoragePatchAudit.importerBackoffApplied()),
                 new Strategy("B2", config.exporterIdleBackoff.get(), ArcadiaRefinedStoragePatchAudit.exporterBackoffApplied()),
@@ -69,8 +70,9 @@ public final class RefinedStorageModule implements ArcadiaModule {
             return;
         }
         ArcadiaTweaks.LOGGER.info(
-                "[refinedstorage] S3 disk save cache this session: {} disks reused, {} encoded, {} checked against a fresh encoding, {}.",
+                "[refinedstorage] S3 disk save cache this session: {} disks reused, {} encoded, {} checked against a fresh encoding, {} written without another copy, {}.",
                 ArcadiaStorageSaveCache.hits(), ArcadiaStorageSaveCache.misses(), ArcadiaStorageSaveCache.verifications(),
+                ArcadiaStorageSaveCache.sharedDisks(),
                 ArcadiaStorageSaveCache.isDisabledForSession() ? "TURNED OFF by an error above" : "no difference found");
     }
 }

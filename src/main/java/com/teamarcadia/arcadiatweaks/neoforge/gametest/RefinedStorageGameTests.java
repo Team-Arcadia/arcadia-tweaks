@@ -35,8 +35,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -47,8 +49,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.IOUtilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.apache.commons.io.FileUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -68,6 +72,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 
 /**
  * In-game checks of the Refined Storage 2 patches S1 (activeness timing), S2 (component
@@ -582,6 +587,86 @@ public final class RefinedStorageGameTests {
         helper.succeed();
     }
 
+    /**
+     * S5 through the real {@code save(File, Provider)}: disks change, are replaced and are saved again while the IO worker is
+     * held back. Each file must hold the disks as they were when it was asked for, and the disks that did not change must
+     * not have been copied again.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void rsStorageSaveWritesTheDisksOfItsOwnMoment(GameTestHelper helper) throws IOException {
+        final StorageCacheConfig config = StorageCacheConfig.capture();
+        final Path folder = Files.createTempDirectory("arcadia-rs-save");
+        final CountDownLatch writerMayStart = new CountDownLatch(1);
+        try {
+            config.apply(true, 3);
+            ArcadiaStorageSaveCache.resetForTests();
+            final HolderLookup.Provider registries = helper.getLevel().registryAccess();
+            final Random random = new Random(177L);
+            final StorageRepositoryImpl repository = new StorageRepositoryImpl();
+            final List<Disk> disks = createDisks(repository, random, 8);
+            for (int i = 0; i < 40; i++) {
+                mutateSome(disks, random, itemPool(), fluidPool(), 3);
+            }
+
+            IOUtilities.withIOWorker(() -> {
+                try {
+                    writerMayStart.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            final List<CompoundTag> expected = new ArrayList<>();
+            for (int round = 0; round < 12; round++) {
+                mutateSome(disks, random, itemPool(), fluidPool(), 2);
+                expected.add(plainSave(repository, registries));
+                repository.setDirty();
+                repository.save(folder.resolve(round + ".dat").toFile(), registries);
+                helper.assertFalse(repository.isDirty(), "the save clears the dirty flag");
+                // Another mod asking for the data and changing what it got.
+                final CompoundTag borrowed = repository.save(new CompoundTag(), registries);
+                for (String id : borrowed.getAllKeys()) {
+                    borrowed.getCompound(id).getAllKeys().clear();
+                }
+            }
+            writerMayStart.countDown();
+            IOUtilities.waitUntilIOWorkerComplete();
+
+            for (int round = 0; round < expected.size(); round++) {
+                final CompoundTag written = NbtIo.readCompressed(folder.resolve(round + ".dat"), NbtAccounter.unlimitedHeap());
+                final CompoundTag root = new CompoundTag();
+                root.put("data", expected.get(round));
+                NbtUtils.addCurrentDataVersion(root);
+                helper.assertValueEqual(written, root, "file of save " + round);
+            }
+            helper.assertFalse(ArcadiaStorageSaveCache.isDisabledForSession(), "no mismatch or failure");
+            helper.assertTrue(ArcadiaStorageSaveCache.sharedDisks() == 12L * disks.size(),
+                    "no disk was copied again by the save, shared=" + ArcadiaStorageSaveCache.sharedDisks());
+
+            ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy.set(false);
+            RefinedStorageRuntimeFlags.refresh();
+            repository.setDirty();
+            repository.save(folder.resolve("off.dat").toFile(), registries);
+            IOUtilities.waitUntilIOWorkerComplete();
+            helper.assertTrue(ArcadiaStorageSaveCache.sharedDisks() == 12L * disks.size(), "the switch gives back the full copy");
+            helper.assertValueEqual(NbtIo.readCompressed(folder.resolve("off.dat"), NbtAccounter.unlimitedHeap()).getCompound("data"),
+                    plainSave(repository, registries), "file with the switch off");
+        } finally {
+            writerMayStart.countDown();
+            IOUtilities.waitUntilIOWorkerComplete();
+            FileUtils.deleteDirectory(folder.toFile());
+            config.restore();
+            ArcadiaStorageSaveCache.resetForTests();
+        }
+        helper.succeed();
+    }
+
+    /** What Refined Storage would save now, in tags of its own. */
+    private static CompoundTag plainSave(StorageRepositoryImpl repository, HolderLookup.Provider registries) {
+        final CompoundTag plain = save(repository, registries, false).copy();
+        ArcadiaConfig.REFINED_STORAGE.storageSaveCache.set(true);
+        return plain;
+    }
+
     /** The startup log and its warning rely on these: every patch is applied on this Refined Storage version. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 20)
     public static void rsPatchAuditSeesEveryPatch(GameTestHelper helper) {
@@ -589,6 +674,7 @@ public final class RefinedStorageGameTests {
         helper.assertTrue(ArcadiaRefinedStoragePatchAudit.componentLookupApplied(), "S2");
         helper.assertTrue(ArcadiaRefinedStoragePatchAudit.storageSaveCacheApplied(), "S3");
         helper.assertTrue(ArcadiaRefinedStoragePatchAudit.quietDebugLogsApplied(), "S4");
+        helper.assertTrue(ArcadiaRefinedStoragePatchAudit.saveSkipCopyApplied(), "S5");
         helper.succeed();
     }
 
@@ -630,24 +716,29 @@ public final class RefinedStorageGameTests {
         }
     }
 
-    private record StorageCacheConfig(boolean module, boolean cache, int verify) {
+    private record StorageCacheConfig(boolean module, boolean cache, boolean skipCopy, int verify) {
         static StorageCacheConfig capture() {
             return new StorageCacheConfig(
                     ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get(),
                     ArcadiaConfig.REFINED_STORAGE.storageSaveCache.get(),
+                    ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy.get(),
                     ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval.get());
         }
 
         void apply(boolean cacheOn, int verifyInterval) {
             ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.set(true);
             ArcadiaConfig.REFINED_STORAGE.storageSaveCache.set(cacheOn);
+            ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy.set(true);
             ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval.set(verifyInterval);
+            RefinedStorageRuntimeFlags.refresh();
         }
 
         void restore() {
             ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.set(module);
             ArcadiaConfig.REFINED_STORAGE.storageSaveCache.set(cache);
+            ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy.set(skipCopy);
             ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval.set(verify);
+            RefinedStorageRuntimeFlags.refresh();
         }
     }
 

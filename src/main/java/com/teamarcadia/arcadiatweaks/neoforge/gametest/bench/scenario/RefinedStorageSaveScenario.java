@@ -71,6 +71,7 @@ public final class RefinedStorageSaveScenario implements BenchScenario {
         return List.of(
                 BenchSwitches.Switch.of("modules.refinedstorage", ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED),
                 BenchSwitches.Switch.of("refinedstorage.storage_save_cache_enabled", ArcadiaConfig.REFINED_STORAGE.storageSaveCache),
+                BenchSwitches.Switch.of("refinedstorage.storage_save_skip_copy_enabled", ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy),
                 BenchSwitches.Switch.of("refinedstorage.storage_save_cache_verify_interval", ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval)
         );
     }

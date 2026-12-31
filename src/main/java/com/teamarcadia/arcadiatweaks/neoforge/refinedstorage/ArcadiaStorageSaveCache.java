@@ -4,9 +4,14 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * S3 - reuse of the encoded form of unchanged RS2 disks when the storage repository is saved.
@@ -26,12 +31,23 @@ import java.util.Optional;
  * </ul>
  * Single-threaded by contract: RS saves and mutates disks on the server thread.
  *
+ * S5 - in a save to the file, a disk is copied when it is encoded instead of at every save. Only this
+ * cache holds that copy: it is never changed, so NeoForge's IO worker can write it while the next save
+ * reuses it. {@link #copyForWriter} still copies everything it did not make itself, and a save asked
+ * by another mod gets its own copies.
+ *
  * @author vyrriox
  */
 public final class ArcadiaStorageSaveCache {
 
+    /** A cached encoding whose tags nothing else can reach. */
+    private record Detached(DataResult<?> result) {}
+
     private static volatile boolean disabledForSession;
     private static boolean saving;
+    private static boolean sharing;
+    private static final Set<Tag> shared = Collections.newSetFromMap(new IdentityHashMap<>());
+    private static long sharedDisks;
     private static long saveCount;
     private static int verifyInterval;
     private static int nextVerifySlot;
@@ -56,6 +72,50 @@ public final class ArcadiaStorageSaveCache {
     /** Between the two calls above. Meaningful on the server thread only. */
     public static boolean isSaving() {
         return saving;
+    }
+
+    /**
+     * Called around the encoding of the repository for its file.
+     *
+     * @param skipCopy config switch (module and S5)
+     */
+    public static void onFileSaveStart(boolean skipCopy) {
+        shared.clear();
+        sharing = skipCopy;
+    }
+
+    public static void onFileSaveEnd() {
+        sharing = false;
+    }
+
+    /** True when the last file save handed out disks that {@link #copyForWriter} does not have to copy. */
+    public static boolean hasSharedDisks() {
+        return !shared.isEmpty();
+    }
+
+    /** The copy NeoForge makes of the root tag before the IO worker writes it, without the disks that are copies already. */
+    public static CompoundTag copyForWriter(CompoundTag root) {
+        final CompoundTag copy = new CompoundTag();
+        for (String key : root.getAllKeys()) {
+            final Tag tag = root.get(key);
+            copy.put(key, "data".equals(key) && tag instanceof CompoundTag disks ? copyDisks(disks) : tag.copy());
+        }
+        shared.clear();
+        return copy;
+    }
+
+    private static CompoundTag copyDisks(CompoundTag disks) {
+        final CompoundTag copy = new CompoundTag(disks.size());
+        for (String id : disks.getAllKeys()) {
+            final Tag disk = disks.get(id);
+            if (shared.contains(disk)) {
+                sharedDisks++;
+                copy.put(id, disk);
+            } else {
+                copy.put(id, disk.copy());
+            }
+        }
+        return copy;
     }
 
     /** Spreads the disks over the verification interval, in the order they are created or loaded. */
@@ -90,11 +150,19 @@ public final class ArcadiaStorageSaveCache {
 
         long version = 0L;
         DataResult<T> cached = null;
+        boolean detached = false;
         boolean usable;
         boolean verify = false;
         try {
             version = storage.arcadia$getContentVersion();
-            cached = (DataResult<T>) storage.arcadia$getCachedEncoding(version);
+            final Object kept = storage.arcadia$getCachedEncoding(version);
+            detached = kept instanceof Detached;
+            if (kept instanceof Detached own) {
+                cached = (DataResult<T>) own.result();
+            } else if (!sharing) {
+                // A file save encodes such a disk again: another mod may have this tag, and may have changed it.
+                cached = (DataResult<T>) kept;
+            }
             verify = verifyInThisSave(storage);
             usable = true;
         } catch (RuntimeException e) {
@@ -104,7 +172,10 @@ public final class ArcadiaStorageSaveCache {
 
         if (usable && cached != null && !verify) {
             hits++;
-            return cached;
+            if (!detached) {
+                return cached;
+            }
+            return sharing ? share(cached) : copyOf(cached);
         }
 
         final DataResult<T> fresh = delegate.encode(input, ops, prefix);
@@ -122,12 +193,30 @@ public final class ArcadiaStorageSaveCache {
                 misses++;
             }
             if (isCleanSuccess(fresh)) {
+                if (detached) {
+                    return sharing ? share(cached) : fresh;
+                }
+                if (sharing) {
+                    final DataResult<T> own = copyOf(fresh);
+                    storage.arcadia$setCachedEncoding(version, new Detached(own));
+                    return share(own);
+                }
                 storage.arcadia$setCachedEncoding(version, fresh);
             }
         } catch (RuntimeException e) {
             fail(e);
         }
         return fresh;
+    }
+
+    private static <T> DataResult<T> share(DataResult<T> own) {
+        shared.add((Tag) own.getOrThrow());
+        return own;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> DataResult<T> copyOf(DataResult<T> result) {
+        return result.map(tag -> (T) ((Tag) tag).copy());
     }
 
     private static boolean isCleanSuccess(DataResult<?> result) {
@@ -184,10 +273,18 @@ public final class ArcadiaStorageSaveCache {
         return verifications;
     }
 
+    /** Disks given to the IO worker without another copy. */
+    public static long sharedDisks() {
+        return sharedDisks;
+    }
+
     /** Test support: clears the session state and the counters. */
     public static void resetForTests() {
         disabledForSession = false;
         saving = false;
+        sharing = false;
+        shared.clear();
+        sharedDisks = 0L;
         saveCount = 0L;
         verifyInterval = 0;
         nextVerifySlot = 0;

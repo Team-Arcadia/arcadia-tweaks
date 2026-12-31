@@ -9,6 +9,7 @@ public final class RefinedStorageConfig {
     public final ModConfigSpec.BooleanValue singleComponentLookup;
     public final ModConfigSpec.BooleanValue storageSaveCache;
     public final ModConfigSpec.IntValue storageSaveCacheVerifyInterval;
+    public final ModConfigSpec.BooleanValue storageSaveSkipCopy;
     public final ModConfigSpec.BooleanValue quietHotDebugLogs;
     public final ModConfigSpec.BooleanValue autocraftingLiveView;
     public final ModConfigSpec.BooleanValue importerIdleBackoff;
@@ -65,6 +66,15 @@ public final class RefinedStorageConfig {
                         "turned off until the next restart. 0 never verifies."
                 )
                 .defineInRange("storage_save_cache_verify_interval", 20, 0, 10000);
+
+        storageSaveSkipCopy = b
+                .comment(
+                        "S5 - No full copy of the storage disks at every save.",
+                        "NeoForge copies the whole saved data on the server thread before writing it in the",
+                        "background. A disk kept by S3 is copied once, when it is encoded, and written as is by",
+                        "the next saves. Same file. Needs storage_save_cache_enabled."
+                )
+                .define("storage_save_skip_copy_enabled", true);
 
         quietHotDebugLogs = b
                 .comment(

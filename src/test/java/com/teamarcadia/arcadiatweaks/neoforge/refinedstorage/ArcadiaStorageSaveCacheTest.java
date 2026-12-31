@@ -6,6 +6,9 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Cache rules of S3 with a fake disk and a counting encoder (no Minecraft, no RS).
+ * Cache rules of S3 and S5 with a fake disk and a counting encoder (no running game, no RS).
  *
  * @author vyrriox
  */
@@ -190,6 +193,102 @@ final class ArcadiaStorageSaveCacheTest {
         final DataResult<JsonElement> result = save(true);
         assertEquals(new JsonPrimitive("a"), result.getOrThrow());
         assertTrue(ArcadiaStorageSaveCache.isDisabledForSession());
+    }
+
+    /** The encoder of a mod that puts its own live tag in the saved data, which NeoForge's copy is there for. */
+    private static final class LiveTagEncoder implements Encoder<FakeDisk> {
+        final CompoundTag live = new CompoundTag();
+
+        @Override
+        @SuppressWarnings("unchecked")
+        public <T> DataResult<T> encode(FakeDisk input, DynamicOps<T> ops, T prefix) {
+            return DataResult.success((T) live);
+        }
+    }
+
+    /** One file save: what the IO worker is given, as {@code SavedData.save(File, Provider)} builds it. */
+    private static CompoundTag fileSave(Encoder<FakeDisk> encoder, FakeDisk disk, int verifyInterval) {
+        ArcadiaStorageSaveCache.onFileSaveStart(true);
+        final CompoundTag root = new CompoundTag();
+        root.put("data", directSave(encoder, disk, verifyInterval));
+        ArcadiaStorageSaveCache.onFileSaveEnd();
+        root.putInt("DataVersion", 3955);
+        return ArcadiaStorageSaveCache.copyForWriter(root);
+    }
+
+    private static CompoundTag directSave(Encoder<FakeDisk> encoder, FakeDisk disk, int verifyInterval) {
+        ArcadiaStorageSaveCache.onSaveStart(verifyInterval);
+        final Tag encoded = ArcadiaStorageSaveCache.encode(encoder, disk, NbtOps.INSTANCE, NbtOps.INSTANCE.empty(), true, true).getOrThrow();
+        final CompoundTag disks = new CompoundTag();
+        disks.put("disk", encoded);
+        return disks;
+    }
+
+    private static CompoundTag writtenDisk(CompoundTag root) {
+        return root.getCompound("data").getCompound("disk");
+    }
+
+    @Test
+    void aLiveTagChangedAfterTheSaveDoesNotReachTheWriter() {
+        final LiveTagEncoder live = new LiveTagEncoder();
+        live.live.putInt("count", 1);
+        final CompoundTag pending = fileSave(live, disk, 0);
+        live.live.putInt("count", 2);
+        assertEquals(1, writtenDisk(pending).getInt("count"));
+        assertEquals(3955, pending.getInt("DataVersion"));
+    }
+
+    @Test
+    void anUnchangedDiskIsWrittenAgainWithoutACopy() {
+        final LiveTagEncoder live = new LiveTagEncoder();
+        final CompoundTag first = fileSave(live, disk, 0);
+        assertSame(writtenDisk(first), writtenDisk(fileSave(live, disk, 0)));
+        assertSame(writtenDisk(first), writtenDisk(fileSave(live, disk, 1)), "verified and equal");
+        assertEquals(3, ArcadiaStorageSaveCache.sharedDisks());
+        disk.write("b");
+        assertNotSame(writtenDisk(first), writtenDisk(fileSave(live, disk, 0)));
+    }
+
+    @Test
+    void aSaveAskedByAnotherModCannotReachTheTagBeingWritten() {
+        final LiveTagEncoder live = new LiveTagEncoder();
+        live.live.putInt("count", 1);
+        final CompoundTag pending = fileSave(live, disk, 0);
+        directSave(live, disk, 0).getCompound("disk").putInt("count", 9);
+        assertEquals(1, writtenDisk(pending).getInt("count"));
+        assertEquals(1, writtenDisk(fileSave(live, disk, 0)).getInt("count"));
+    }
+
+    @Test
+    void aTagGivenToAnotherModIsNeverWritten() {
+        final Encoder<FakeDisk> encoder = new Encoder<>() {
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> DataResult<T> encode(FakeDisk input, DynamicOps<T> ops, T prefix) {
+                final CompoundTag tag = new CompoundTag();
+                tag.putString("content", input.content);
+                return DataResult.success((T) tag);
+            }
+        };
+        directSave(encoder, disk, 0).getCompound("disk").putString("content", "changed by the other mod");
+        assertEquals("a", writtenDisk(fileSave(encoder, disk, 0)).getString("content"));
+        directSave(encoder, disk, 1).getCompound("disk").putString("content", "changed again");
+        assertEquals("a", writtenDisk(fileSave(encoder, disk, 0)).getString("content"));
+        assertFalse(ArcadiaStorageSaveCache.isDisabledForSession());
+    }
+
+    @Test
+    void whatTheCacheDidNotMakeIsStillCopied() {
+        final CompoundTag foreign = new CompoundTag();
+        final CompoundTag root = new CompoundTag();
+        final CompoundTag disks = new CompoundTag();
+        disks.put("addon", foreign);
+        root.put("data", disks);
+        root.put("other", foreign);
+        final CompoundTag copy = ArcadiaStorageSaveCache.copyForWriter(root);
+        assertEquals(root, copy);
+        assertNotSame(foreign, copy.getCompound("data").getCompound("addon"));
+        assertNotSame(foreign, copy.getCompound("other"));
     }
 
     @Test

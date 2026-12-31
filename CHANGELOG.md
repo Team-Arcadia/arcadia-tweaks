@@ -4,6 +4,26 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ---
 
+## [Unreleased]
+
+### Performance
+
+- **Refined Storage: autosaves no longer copy every storage disk** — NeoForge copies the whole saved data on the server thread before writing it in the background. A disk kept by the save cache is now copied once, when it is encoded, and written as is by the next saves. With 200 disks of 300 item types, the server thread goes from 69 to 22 ms per save, and the copy from 48 to under 0.1 ms. Same file. Switch `[refinedstorage] storage_save_skip_copy_enabled`.
+
+### Fixed
+
+- **Disk save cache: a mod that asks Refined Storage for its data can no longer change the next save** — it could be given the tag kept for that save. A save to the file now only reuses tags that never left the cache.
+
+### Performances
+
+- **Refined Storage : les sauvegardes automatiques ne copient plus tous les disques** — NeoForge copie toutes les données sur le thread du serveur avant de les écrire en arrière-plan. Un disque gardé par le cache de sauvegarde est maintenant copié une fois, quand il est encodé, puis écrit tel quel par les sauvegardes suivantes. Avec 200 disques de 300 types d'objets, le thread du serveur passe de 69 à 22 ms par sauvegarde, et la copie de 48 à moins de 0,1 ms. Même fichier. Réglage `[refinedstorage] storage_save_skip_copy_enabled`.
+
+### Corrigé
+
+- **Cache de sauvegarde des disques : un mod qui demande ses données à Refined Storage ne peut plus modifier la sauvegarde suivante** — il pouvait recevoir le tag gardé pour elle. Une sauvegarde vers le fichier ne réutilise plus que des tags jamais sortis du cache.
+
+---
+
 ## [0.3.3] - 2026-12-30
 
 ### Performance
