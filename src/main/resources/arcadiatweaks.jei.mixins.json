@@ -1,0 +1,17 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "plugin": "com.teamarcadia.arcadiatweaks.neoforge.mixin.jei.JeiMixinPlugin",
+  "package": "com.teamarcadia.arcadiatweaks.neoforge.mixin.jei",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [],
+  "server": [],
+  "client": [
+    "AnvilHelperMixin",
+    "ItemAbilityIngredientMixin",
+    "JeiStarterMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

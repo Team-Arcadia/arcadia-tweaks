@@ -3,6 +3,7 @@ package com.teamarcadia.arcadiatweaks.common.config;
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.botany.BotanyConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.cosmetic.CosmeticConfig;
+import com.teamarcadia.arcadiatweaks.common.modules.jei.JeiConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.mekanism.MekanismConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.refinedstorage.RefinedStorageConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.sparework.SpareWorkConfig;
@@ -20,6 +21,7 @@ public final class ArcadiaConfig {
     public static final ModConfigSpec.BooleanValue MODULE_COSMETIC_ENABLED;
     public static final ModConfigSpec.BooleanValue MODULE_ACCESSORIES_ENABLED;
     public static final ModConfigSpec.BooleanValue MODULE_SPARE_WORK_ENABLED;
+    public static final ModConfigSpec.BooleanValue MODULE_JEI_ENABLED;
 
     public static final ModConfigSpec.BooleanValue ENTITY_MOVE_GUARD_ENABLED;
     public static final ModConfigSpec.DoubleValue ENTITY_MOVE_GUARD_LIMIT;
@@ -36,6 +38,7 @@ public final class ArcadiaConfig {
     public static final CosmeticConfig COSMETIC;
     public static final AccessoriesConfig ACCESSORIES;
     public static final SpareWorkConfig SPARE_WORK;
+    public static final JeiConfig JEI;
 
     public static final ModConfigSpec SPEC;
 
@@ -63,6 +66,9 @@ public final class ArcadiaConfig {
                 .comment("Enable the spare work module: work other mods and the game repeat for nothing, skipped",
                         "with the same results (FastSuite, Simply Swords, Crabber's Delight, structure lookups).")
                 .define("sparework", true);
+        MODULE_JEI_ENABLED = BUILDER
+                .comment("Enable the JEI module: a lighter start of JEI on each connection. Client only.")
+                .define("jei", true);
         BUILDER.pop();
 
         BUILDER.comment("Server safety guards").push("safety");
@@ -118,6 +124,7 @@ public final class ArcadiaConfig {
         COSMETIC = new CosmeticConfig(BUILDER);
         ACCESSORIES = new AccessoriesConfig(BUILDER);
         SPARE_WORK = new SpareWorkConfig(BUILDER);
+        JEI = new JeiConfig(BUILDER);
 
         SPEC = BUILDER.build();
     }

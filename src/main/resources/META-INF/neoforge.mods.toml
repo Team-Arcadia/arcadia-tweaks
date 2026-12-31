@@ -45,6 +45,9 @@ config = "${mod_id}.sparework.mixins.json"
 [[mixins]]
 config = "${mod_id}.macawsdoors.mixins.json"
 
+[[mixins]]
+config = "${mod_id}.jei.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
@@ -175,6 +178,22 @@ side = "BOTH"
 # Macaw's Doors is optional at load time. Its crash fix only applies to the verified build.
 [[dependencies.${mod_id}]]
 modId = "mcwdoors"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# JEI is optional at load time. Its patches only apply on a client, to the internals they know.
+[[dependencies.${mod_id}]]
+modId = "jei"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Farmer's Delight is optional at load time. Its patch only applies on a client, while JEI starts.
+[[dependencies.${mod_id}]]
+modId = "farmersdelight"
 type = "optional"
 versionRange = "[0.0.0,)"
 ordering = "AFTER"

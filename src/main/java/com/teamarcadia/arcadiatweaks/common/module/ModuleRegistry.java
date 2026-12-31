@@ -4,6 +4,7 @@ import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesModule;
 import com.teamarcadia.arcadiatweaks.common.modules.botany.BotanyModule;
 import com.teamarcadia.arcadiatweaks.common.modules.cosmetic.CosmeticModule;
+import com.teamarcadia.arcadiatweaks.common.modules.jei.JeiModule;
 import com.teamarcadia.arcadiatweaks.common.modules.mekanism.MekanismModule;
 import com.teamarcadia.arcadiatweaks.common.modules.refinedstorage.RefinedStorageModule;
 import com.teamarcadia.arcadiatweaks.common.modules.sparework.SpareWorkModule;
@@ -32,6 +33,7 @@ public final class ModuleRegistry {
         ALL.add(new CosmeticModule());
         ALL.add(new AccessoriesModule());
         ALL.add(new SpareWorkModule());
+        ALL.add(new JeiModule());
 
         for (ArcadiaModule m : ALL) {
             if (m.enabledByConfig()) {

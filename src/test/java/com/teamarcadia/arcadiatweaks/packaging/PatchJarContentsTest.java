@@ -43,6 +43,9 @@ final class PatchJarContentsTest {
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/client/ClientBlockEntityThreadGuard.class");
             assertEntryPresent(jar, "arcadiatweaks.sparework.mixins.json");
             assertEntryPresent(jar, "arcadiatweaks.macawsdoors.mixins.json");
+            assertEntryPresent(jar, "arcadiatweaks.jei.mixins.json");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/jei/JeiStarterMixin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/jei/ArcadiaJeiRelease.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/GarageDoorRefusedWriteMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/SpareWorkMixinPlugin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/ArcadiaTackleBoxSearch.class");
@@ -69,6 +72,9 @@ final class PatchJarContentsTest {
             assertTrue(modsToml.contains("modId = \"ftbquests\""));
             assertTrue(modsToml.contains("config = \"arcadiatweaks.macawsdoors.mixins.json\""));
             assertTrue(modsToml.contains("modId = \"mcwdoors\""));
+            assertTrue(modsToml.contains("config = \"arcadiatweaks.jei.mixins.json\""));
+            assertTrue(modsToml.contains("modId = \"jei\""));
+            assertTrue(modsToml.contains("modId = \"farmersdelight\""));
         }
     }
 
@@ -97,6 +103,8 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/jei/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/jei/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
         }
@@ -115,6 +123,8 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/jei/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/jei/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
         }
@@ -134,6 +144,8 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/jei/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/jei/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
         }
@@ -153,6 +165,8 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/jei/");
+            assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/jei/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
         }
@@ -171,7 +185,8 @@ final class PatchJarContentsTest {
                     "arcadiatweaks.accessories.mixins.json",
                     "arcadiatweaks.copycats.mixins.json",
                     "arcadiatweaks.sparework.mixins.json",
-                    "arcadiatweaks.macawsdoors.mixins.json"
+                    "arcadiatweaks.macawsdoors.mixins.json",
+                    "arcadiatweaks.jei.mixins.json"
             )) {
                 if (expectedPatchConfigs.contains(config)) {
                     assertEntryPresent(jar, config);
