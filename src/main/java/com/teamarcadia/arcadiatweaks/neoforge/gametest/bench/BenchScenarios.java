@@ -4,7 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.AccessoriesScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.AllScenario;
+import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.BotaniaCorporeaScenario;
+import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.BotaniaFlowersScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.BotaniaScenario;
+import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.BotaniaSparksScenario;
+import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.BotaniaTiaraScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.BotanyPotsScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.CosmeticScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario.EntityMoveGuardScenario;
@@ -48,7 +52,11 @@ public final class BenchScenarios {
             new Entry("entity_move_guard", List.of(), () -> new EntityMoveGuardScenario()),
             new Entry("cosmetic", List.of("cosmeticweaponsmod", "cosmeticarmoursmod", "curios", "accessories"), () -> new CosmeticScenario()),
             new Entry("accessories", List.of("accessories"), () -> new AccessoriesScenario()),
-            new Entry("botania", List.of("botania"), () -> new BotaniaScenario())
+            new Entry("botania", List.of("botania"), () -> new BotaniaScenario()),
+            new Entry("botania_tiara", List.of("botania", "curios"), () -> new BotaniaTiaraScenario()),
+            new Entry("botania_sparks", List.of("botania"), () -> new BotaniaSparksScenario()),
+            new Entry("botania_corporea", List.of("botania"), () -> new BotaniaCorporeaScenario()),
+            new Entry("botania_flowers", List.of("botania"), () -> new BotaniaFlowersScenario())
     );
 
     private static final List<Entry> ENTRIES;

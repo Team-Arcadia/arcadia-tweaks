@@ -201,7 +201,7 @@ public final class CosmeticScenario implements BenchScenario {
         players.clear();
     }
 
-    private static boolean putCurio(ServerPlayer player, ItemStack stack, int nth) {
+    static boolean putCurio(ServerPlayer player, ItemStack stack, int nth) {
         final ICuriosItemHandler handler = CuriosApi.getCuriosInventory(player).orElse(null);
         if (handler == null) return false;
         if (handler.getCurios().values().stream().noneMatch(stacks -> stacks.getSlots() > 0)) {
