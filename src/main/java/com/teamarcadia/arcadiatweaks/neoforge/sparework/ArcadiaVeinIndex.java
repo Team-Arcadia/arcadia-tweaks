@@ -1,7 +1,7 @@
 package com.teamarcadia.arcadiatweaks.neoforge.sparework;
 
 import blusunrize.immersiveengineering.api.excavator.MineralVein;
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.common.modules.sparework.SpareWorkFlags;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
@@ -34,7 +34,6 @@ public final class ArcadiaVeinIndex {
     private static final int VERIFY_INTERVAL = 4096;
 
     private static final Map<ResourceKey<Level>, ArcadiaVeinIndex> INDEXES = new HashMap<>();
-    private static volatile boolean failed;
 
     /** Cell to the position in the list of its last vein; {@link #previous} links it to the others. */
     private final Long2IntOpenHashMap lastOfCell = new Long2IntOpenHashMap();
@@ -53,7 +52,7 @@ public final class ArcadiaVeinIndex {
      * @param reach a vein whose centre is closer than this matters even when its own radius is smaller
      */
     public static Collection<MineralVein> near(ResourceKey<Level> dimension, Collection<MineralVein> all, ColumnPos position, int reach) {
-        if (failed || !SpareWorkFlags.immersiveEngineeringVeinIndex() || !(all instanceof List<MineralVein> list) || reach > MAX_REACH) {
+        if (!SpareWorkFlags.immersiveEngineeringVeinIndex() || !(all instanceof List<MineralVein> list) || reach > MAX_REACH) {
             return all;
         }
         try {
@@ -61,7 +60,7 @@ public final class ArcadiaVeinIndex {
             index.follow(list);
             final List<MineralVein> found = index.search(list, position);
             if (++index.searches % VERIFY_INTERVAL == 0 && !holdsEveryMatch(found, list, position, reach)) {
-                giveUp(null);
+                giveUp(new IllegalStateException("The index missed a vein of the list"));
                 return all;
             }
             SpareWorkCounters.veinSearchesIndexed++;
@@ -138,14 +137,8 @@ public final class ArcadiaVeinIndex {
     }
 
     private static void giveUp(RuntimeException cause) {
-        failed = true;
         INDEXES.clear();
-        ArcadiaTweaks.LOGGER.error("[sparework] The Immersive Engineering vein index does not match the vein list. "
-                + "Searches read the whole list again until the restart", cause);
-    }
-
-    public static boolean hasFailed() {
-        return failed;
+        ModulePatch.IMMERSIVE_ENGINEERING.fail("the mineral vein index", cause);
     }
 
     /** After the last world save: the server of the next world starts with another list. */

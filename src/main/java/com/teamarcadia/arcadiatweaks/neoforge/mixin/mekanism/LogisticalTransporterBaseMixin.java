@@ -3,6 +3,7 @@ package com.teamarcadia.arcadiatweaks.neoforge.mixin.mekanism;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.mekanism.ArcadiaMekanismIdlePathBackoffState;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import mekanism.common.content.network.transmitter.LogisticalTransporterBase;
@@ -69,7 +70,7 @@ public abstract class LogisticalTransporterBaseMixin {
 
     @Unique
     private static boolean arcadia$enabled() {
-        return ArcadiaConfig.MODULE_MEKANISM_ENABLED.get()
+        return ModulePatch.MEKANISM.enabled()
                 && ArcadiaConfig.MEKANISM.logisticalTransporterIdleBackoff.get();
     }
 }

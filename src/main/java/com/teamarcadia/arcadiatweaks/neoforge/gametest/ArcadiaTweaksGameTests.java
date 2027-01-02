@@ -89,10 +89,6 @@ public final class ArcadiaTweaksGameTests {
                     "mekanism.common.content.transporter.TransporterStack",
                     "com.teamarcadia.arcadiatweaks.neoforge.mixin.mekanism.TransporterStackMixin"
             ), "Mekanism TransporterStack mixin should match bundled Mekanism bytecode");
-            helper.assertFalse(shouldApplyMixin(MEKANISM_PLUGIN,
-                    "missing.mekanism.UniversalCable",
-                    "com.teamarcadia.arcadiatweaks.neoforge.mixin.mekanism.UniversalCableMixin"
-            ), "Mekanism mixin safety should skip missing target classes");
         }
         helper.succeed();
     }

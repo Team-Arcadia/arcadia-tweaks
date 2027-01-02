@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.common.modules.refinedstorage.RefinedStorageRuntimeFlags;
 import net.minecraft.nbt.EndTag;
 import net.minecraft.resources.RegistryOps;
@@ -48,7 +49,7 @@ public final class ArcadiaCachingStorageCodec<V> implements Codec<V> {
 
     private static boolean enabled() {
         try {
-            return ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get()
+            return ModulePatch.REFINED_STORAGE.enabled()
                     && ArcadiaConfig.REFINED_STORAGE.storageSaveCache.get();
         } catch (IllegalStateException | NullPointerException configNotLoaded) {
             return false;

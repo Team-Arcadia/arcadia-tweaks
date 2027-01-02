@@ -2,8 +2,8 @@ package com.teamarcadia.arcadiatweaks.neoforge.cosmetic;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.ref.LocalRef;
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -47,27 +47,6 @@ import java.util.Map;
  */
 public final class CosmeticGate {
 
-    /** Classes the cosmetic Mixins target; only our Mixin may change them (checked by the startup audit). */
-    public static final List<String> GATED_PROCEDURES = List.of(
-            "cosmeticweaponsmod.procedures.DiamondTierWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.GildedNetheriteTierWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.GoldTierWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.IronTierWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.NetheriteTierWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.PrismarineWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.RoseGoldWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.StoneTierWeaponAdvProdProcedure",
-            "cosmeticweaponsmod.procedures.WoodTierWeaponAdvProdProcedure",
-            "cosmeticarmoursmod.procedures.AngelHaloAchivementProcedureProcedure",
-            "cosmeticarmoursmod.procedures.AwokenHaloAdvProdProcedure",
-            "cosmeticarmoursmod.procedures.ClothAdvProdProcedure",
-            "cosmeticarmoursmod.procedures.FallenAngelHaloAchievementProcedureProcedure",
-            "cosmeticarmoursmod.procedures.GloriousCoronationProdProcedure",
-            "cosmeticarmoursmod.procedures.GoldenHaloAchievementProcedureProcedure",
-            "cosmeticarmoursmod.procedures.ThreadAdvProdProcedure",
-            "cosmeticarmoursmod.procedures.WingedHaloAchievementProcedureProcedure"
-    );
-
     private static final String OWN_INVENTORY_ACCESSOR = "com.teamarcadia.arcadiatweaks.neoforge.mixin.cosmetic.InventoryCompartmentsAccessor";
 
     /** Reused snapshot; only touched on the server thread (checked by {@link #active}). */
@@ -100,7 +79,13 @@ public final class CosmeticGate {
             return original.call(inventory, target);
         }
         if (snapshot == ItemPresence.PENDING) {
-            snapshot = capture(inventory);
+            try {
+                snapshot = capture(inventory);
+            } catch (RuntimeException | LinkageError e) {
+                presence.set(ItemPresence.DISABLED);
+                ModulePatch.COSMETIC.fail("listing the items of a player", e);
+                return original.call(inventory, target);
+            }
             presence.set(snapshot);
         }
         if (brokenForTesting || !snapshot.mayContain(target.getItem())) {
@@ -110,9 +95,9 @@ public final class CosmeticGate {
         return original.call(inventory, target);
     }
 
-    /** Config on, audit passed, real server player on the server thread. */
+    /** Module and gate on, audit passed, real server player on the server thread. */
     public static boolean active(Inventory inventory) {
-        return auditPassed
+        return auditPassed && ModulePatch.COSMETIC.enabled()
                 && inventory.player instanceof ServerPlayer player
                 && player.server != null
                 && player.server.isSameThread()
@@ -167,7 +152,7 @@ public final class CosmeticGate {
             problems.addAll(CosmeticMixinAudit.findUnexpected(itemStackMixins,
                     CosmeticMixinAudit.ITEM_STACK_WATCHED, CosmeticMixinAudit.ITEM_STACK_ALLOWED));
         }
-        for (String procedure : GATED_PROCEDURES) {
+        for (String procedure : CosmeticMixinAudit.GATED_PROCEDURES) {
             final Map<String, ClassNode> procedureMixins = CosmeticMixinAudit.appliedMixins(procedure);
             if (procedureMixins != null) {
                 for (String foreign : CosmeticMixinAudit.findForeign(procedureMixins.keySet())) {
@@ -182,8 +167,7 @@ public final class CosmeticGate {
         } else {
             auditFailure = String.join("; ", problems);
             auditPassed = false;
-            ArcadiaTweaks.LOGGER.warn("[cosmetic] Item-presence gate turned off: unexpected Mixin on a method it relies on: {}",
-                    auditFailure);
+            ModulePatch.COSMETIC.unrecognized(problems);
         }
     }
 

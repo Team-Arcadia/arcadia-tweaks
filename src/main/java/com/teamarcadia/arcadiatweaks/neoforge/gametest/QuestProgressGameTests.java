@@ -2,6 +2,7 @@ package com.teamarcadia.arcadiatweaks.neoforge.gametest;
 
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.sparework.ArcadiaQuestProgressSave;
 import com.teamarcadia.arcadiatweaks.neoforge.sparework.SpareWorkCounters;
 import com.teamarcadia.arcadiatweaks.neoforge.sparework.SpareWorkPatchAudit;
@@ -124,7 +125,7 @@ public final class QuestProgressGameTests {
             team.setName("after");
             team.saveIfChanged();
             ArcadiaQuestProgressSave.waitForWrites();
-            helper.assertTrue(ArcadiaQuestProgressSave.hasFailed(), "The failure should be known");
+            helper.assertTrue(ModulePatch.FTB_QUESTS.failed(), "The failure should be known");
             helper.assertTrue(read(team).contains("before"), "The previous file should be intact");
             Files.delete(blocker);
             final long queued = SpareWorkCounters.questFilesQueued;
@@ -135,7 +136,7 @@ public final class QuestProgressGameTests {
         } catch (IOException e) {
             throw new GameTestAssertException(e.toString());
         } finally {
-            VeinDataGameTests.forgetFailure(ArcadiaQuestProgressSave.class);
+            VeinDataGameTests.forgetFailure(ModulePatch.FTB_QUESTS);
             delete(team);
         }
         helper.succeed();

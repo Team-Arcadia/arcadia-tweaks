@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.neoforge.botany.ArcadiaPotState;
-import com.teamarcadia.arcadiatweaks.neoforge.botany.BotanyMixinCompatibility;
 import com.teamarcadia.arcadiatweaks.neoforge.support.ArcadiaTickCoalescing;
 import net.darkhax.bookshelf.common.api.function.ReloadableCache;
 import net.darkhax.bookshelf.common.api.util.IGameplayHelper;
@@ -205,7 +204,6 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
 
     @Unique
     private static int arcadia$activeCoalesceN() {
-        if (!BotanyMixinCompatibility.isTickPotCoalescingCompatible()) return 1;
         if (!ArcadiaConfig.BOTANY.enabled(ArcadiaConfig.BOTANY.s2TickCoalescing)) return 1;
         final int n = ArcadiaConfig.BOTANY.s2CoalesceN.get();
         return Math.max(1, n);

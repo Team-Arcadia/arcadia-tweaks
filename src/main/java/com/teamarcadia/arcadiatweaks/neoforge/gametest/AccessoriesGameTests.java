@@ -5,7 +5,7 @@ import com.google.common.collect.Multimap;
 import com.mojang.authlib.GameProfile;
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
-import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.accessories.ArcadiaAccessoriesContains;
 import com.teamarcadia.arcadiatweaks.neoforge.accessories.ArcadiaAccessoriesTick;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.accessories.AccessoriesHolderImplAccessor;
@@ -100,8 +100,7 @@ public final class AccessoriesGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 40)
     public static void containsPatchIsInstalled(GameTestHelper helper) {
-        helper.assertValueEqual(AccessoriesTweaks.containsPatchState(), "applied", "C1 surgery state");
-        helper.assertValueEqual(AccessoriesTweaks.tickPatchState(), "applied", "T-A mixin state");
+        helper.assertTrue(ModulePatch.ACCESSORIES.inPlace(), "C1 surgery and T-A mixin in place");
         helper.succeed();
     }
 

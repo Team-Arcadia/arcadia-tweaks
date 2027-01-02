@@ -1,6 +1,6 @@
 package com.teamarcadia.arcadiatweaks.common.modules.botany;
 
-import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 public final class BotanyConfig {
@@ -74,6 +74,6 @@ public final class BotanyConfig {
      * are on, so turning the module off in the config or the admin menu stops every strategy.
      */
     public boolean enabled(ModConfigSpec.BooleanValue strategy) {
-        return ArcadiaConfig.MODULE_BOTANY_ENABLED.get() && strategy.get();
+        return ModulePatch.BOTANY.enabled() && strategy.get();
     }
 }

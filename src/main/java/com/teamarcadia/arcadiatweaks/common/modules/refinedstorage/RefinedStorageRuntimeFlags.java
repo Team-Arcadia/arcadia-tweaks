@@ -1,7 +1,9 @@
 package com.teamarcadia.arcadiatweaks.common.modules.refinedstorage;
 
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -33,6 +35,8 @@ public final class RefinedStorageRuntimeFlags {
             serverTicks++;
             refresh();
         });
+        // The thread object holds on to the whole server.
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> serverThread = null);
         refresh();
     }
 
@@ -79,7 +83,7 @@ public final class RefinedStorageRuntimeFlags {
     /** Copies the current config values. Safe to call before the config is loaded. */
     public static void refresh() {
         try {
-            final boolean module = ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get();
+            final boolean module = ModulePatch.REFINED_STORAGE.enabled();
             singleComponentLookup = module && ArcadiaConfig.REFINED_STORAGE.singleComponentLookup.get();
             quietHotDebugLogs = module && ArcadiaConfig.REFINED_STORAGE.quietHotDebugLogs.get();
             autocraftingLiveView = module && ArcadiaConfig.REFINED_STORAGE.autocraftingLiveView.get();

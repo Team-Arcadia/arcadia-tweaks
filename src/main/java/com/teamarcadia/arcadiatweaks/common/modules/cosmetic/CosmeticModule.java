@@ -4,7 +4,10 @@ import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaModule;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaPatchVariant;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.CosmeticGate;
+
+import java.util.List;
 
 /**
  * CosmeticWeapons and CosmeticArmours module. The gate classes it starts are only shipped in jars that
@@ -17,6 +20,11 @@ public final class CosmeticModule implements ArcadiaModule {
     @Override
     public String id() {
         return "cosmetic";
+    }
+
+    @Override
+    public List<ModulePatch> patches() {
+        return List.of(ModulePatch.COSMETIC);
     }
 
     @Override

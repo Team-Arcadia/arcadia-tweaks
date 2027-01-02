@@ -1,17 +1,32 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage;
 
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinTargetInspector;
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.tree.ClassNode;
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
-import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-public final class RefinedStorageMixinPlugin implements IMixinConfigPlugin {
+public final class RefinedStorageMixinPlugin extends ArcadiaMixinPlugin {
+
+    private static final Map<String, String> TARGETS = Map.ofEntries(
+            Map.entry("AbstractBaseNetworkNodeContainerBlockEntityMixin", "com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity"),
+            Map.entry("NetworkNodeBlockEntityTickerMixin", "com.refinedmods.refinedstorage.common.support.network.NetworkNodeBlockEntityTicker"),
+            Map.entry("NetworkTransmitterBlockEntityTickerMixin", "com.refinedmods.refinedstorage.common.networking.NetworkTransmitterBlockEntityTicker"),
+            Map.entry("ComponentMapMixin", "com.refinedmods.refinedstorage.api.core.component.ComponentMap"),
+            Map.entry("PlatformStorageMixin", "com.refinedmods.refinedstorage.common.storage.PlatformStorage"),
+            Map.entry("StorageRepositoryImplMixin", "com.refinedmods.refinedstorage.common.storage.StorageRepositoryImpl"),
+            Map.entry("ExternalStorageDebugLogMixin", "com.refinedmods.refinedstorage.common.storage.externalstorage.AbstractExternalStorageBlockEntity"),
+            Map.entry("NetworkTransmitterDebugLogMixin", "com.refinedmods.refinedstorage.common.networking.NetworkTransmitterBlockEntity"),
+            Map.entry("CraftingStateLiveViewMixin", "com.refinedmods.refinedstorage.api.autocrafting.calculation.CraftingState"),
+            Map.entry("ImporterIdleBackoffMixin", "com.refinedmods.refinedstorage.api.network.impl.node.importer.ImporterNetworkNode"),
+            Map.entry("ExporterIdleBackoffMixin", "com.refinedmods.refinedstorage.api.network.impl.node.exporter.ExporterNetworkNode"),
+            Map.entry("ExporterTaskActivityMixin", "com.refinedmods.refinedstorage.api.network.impl.node.exporter.ExporterNetworkNode$ExporterTask"),
+            Map.entry("ExternalTaskPatternSinkBackoffMixin", "com.refinedmods.refinedstorage.api.autocrafting.task.ExternalTaskPattern")
+    );
 
     private static final String BASE_NODE = "com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity";
     private static final String TRANSMITTER = "com.refinedmods.refinedstorage.common.networking.NetworkTransmitterBlockEntity";
@@ -87,71 +102,48 @@ public final class RefinedStorageMixinPlugin implements IMixinConfigPlugin {
             "java/util/Map.get (Ljava/lang/Object;)Ljava/lang/Object;"
     );
 
-    private static final Set<String> LOGGED_SKIPS = new HashSet<>();
     private static Boolean storageSaveCacheCompatible;
 
     @Override
-    public void onLoad(String mixinPackage) {
+    protected ModulePatch patchOf(String mixin) {
+        return TARGETS.containsKey(mixin) ? ModulePatch.REFINED_STORAGE : null;
     }
 
     @Override
-    public String getRefMapperConfig() {
-        return null;
+    protected List<String> problems(ModulePatch patch) {
+        return incompatible(TARGETS, RefinedStorageMixinPlugin::compatible);
     }
 
-    @Override
-    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        final String simpleMixinName = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
-        final boolean compatible = switch (simpleMixinName) {
+    private static boolean compatible(String mixin, String target) {
+        return switch (mixin) {
             case "AbstractBaseNetworkNodeContainerBlockEntityMixin" -> baseNodeCompatible();
             case "NetworkNodeBlockEntityTickerMixin" -> baseNodeCompatible()
-                    && ArcadiaMixinTargetInspector.hasMethod(targetClassName, "tick",
+                    && ArcadiaMixinTargetInspector.hasMethod(target, "tick",
                     "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lcom/refinedmods/refinedstorage/common/support/network/AbstractBaseNetworkNodeContainerBlockEntity;)V");
             case "NetworkTransmitterBlockEntityTickerMixin" -> baseNodeCompatible()
                     && ArcadiaMixinTargetInspector.hasMethod(TRANSMITTER, "updateStateInLevel",
                     "(Lnet/minecraft/world/level/block/state/BlockState;)V")
-                    && ArcadiaMixinTargetInspector.hasMethod(targetClassName, "tick",
+                    && ArcadiaMixinTargetInspector.hasMethod(target, "tick",
                     "(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lcom/refinedmods/refinedstorage/common/networking/NetworkTransmitterBlockEntity;)V");
-            case "ComponentMapMixin" -> componentMapCompatible(targetClassName);
+            case "ComponentMapMixin" -> componentMapCompatible(target);
             case "PlatformStorageMixin", "StorageRepositoryImplMixin" -> storageSaveCacheCompatible();
             case "ExternalStorageDebugLogMixin" -> ArcadiaMixinTargetInspector.hasMethodCall(
-                    targetClassName, "doWork", "()V", "org.slf4j.Logger", "debug", DEBUG_ONE_ARG);
-            case "CraftingStateLiveViewMixin" -> CRAFTING_STATE.equals(targetClassName)
+                    target, "doWork", "()V", "org.slf4j.Logger", "debug", DEBUG_ONE_ARG);
+            case "CraftingStateLiveViewMixin" -> CRAFTING_STATE.equals(target)
                     && CRAFTING_STATE_OF_CALLS.equals(ArcadiaMixinTargetInspector.methodCallsInMethod(
                             CRAFTING_STATE, "of", CRAFTING_STATE_OF_DESC));
-            case "ImporterIdleBackoffMixin" -> ArcadiaMixinTargetInspector.hasMethodCall(targetClassName, "doWork", "()V",
+            case "ImporterIdleBackoffMixin" -> ArcadiaMixinTargetInspector.hasMethodCall(target, "doWork", "()V",
                     "com.refinedmods.refinedstorage.api.network.node.importer.ImporterTransferStrategy", "transfer",
                     "(Lcom/refinedmods/refinedstorage/api/resource/filter/Filter;Lcom/refinedmods/refinedstorage/api/storage/Actor;Lcom/refinedmods/refinedstorage/api/network/Network;)Z")
-                    && ArcadiaMixinTargetInspector.hasMethodCall(targetClassName, "doWork", "()V",
+                    && ArcadiaMixinTargetInspector.hasMethodCall(target, "doWork", "()V",
                     "com.refinedmods.refinedstorage.api.network.impl.node.AbstractNetworkNode", "doWork", "()V");
             case "ExporterIdleBackoffMixin", "ExporterTaskActivityMixin" -> exporterBackoffCompatible();
             case "ExternalTaskPatternSinkBackoffMixin" -> ArcadiaMixinTargetInspector.hasMethodCall(EXTERNAL_TASK_PATTERN, "step",
                     EXTERNAL_TASK_PATTERN_STEP_DESC, EXTERNAL_TASK_PATTERN, "acceptsIterationInputs", ACCEPTS_ITERATION_INPUTS_DESC);
             case "NetworkTransmitterDebugLogMixin" -> ArcadiaMixinTargetInspector.hasMethodCall(
-                    targetClassName, "tryReconnectingWithReceiver", "()V", "org.slf4j.Logger", "debug", DEBUG_TWO_ARGS);
-            default -> true;
+                    target, "tryReconnectingWithReceiver", "()V", "org.slf4j.Logger", "debug", DEBUG_TWO_ARGS);
+            default -> false;
         };
-        if (!compatible && LOGGED_SKIPS.add(simpleMixinName)) {
-            ArcadiaTweaks.LOGGER.warn("[refinedstorage] Skipping {}: target structure changed in {}.", simpleMixinName, targetClassName);
-        }
-        return compatible;
-    }
-
-    @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
-
-    @Override
-    public List<String> getMixins() {
-        return null;
-    }
-
-    @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
-    @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
     }
 
     /**

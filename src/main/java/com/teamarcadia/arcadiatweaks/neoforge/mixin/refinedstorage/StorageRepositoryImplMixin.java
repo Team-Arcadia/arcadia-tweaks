@@ -8,6 +8,7 @@ import com.refinedmods.refinedstorage.common.storage.StorageRepositoryImpl;
 import com.refinedmods.refinedstorage.common.storage.StorageTypes;
 import com.refinedmods.refinedstorage.common.support.resource.ItemResource;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaCachingStorageCodec;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaStorageSaveCache;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaVersionedStorage;
@@ -46,18 +47,18 @@ public abstract class StorageRepositoryImplMixin {
     @ModifyArg(method = "createCodec",
             at = @At(value = "INVOKE",
                     target = "Lcom/refinedmods/refinedstorage/common/storage/ErrorHandlingMapCodec;<init>(Lcom/mojang/serialization/Codec;Lcom/mojang/serialization/Codec;)V"),
-            index = 1, require = 1)
+            index = 1)
     private static Codec<?> arcadia$wrapStorageCodec(Codec<?> storageCodec) {
         return new ArcadiaCachingStorageCodec<>(storageCodec);
     }
 
     @Inject(method = "save(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;",
-            at = @At("HEAD"), require = 1)
+            at = @At("HEAD"))
     private void arcadia$onSaveStart(CompoundTag tag, HolderLookup.Provider registries, CallbackInfoReturnable<CompoundTag> cir) {
         int verifyInterval = 0;
         boolean enabled = false;
         try {
-            enabled = ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get()
+            enabled = ModulePatch.REFINED_STORAGE.enabled()
                     && ArcadiaConfig.REFINED_STORAGE.storageSaveCache.get();
             verifyInterval = ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval.get();
         } catch (IllegalStateException | NullPointerException configNotLoaded) {
@@ -71,7 +72,7 @@ public abstract class StorageRepositoryImplMixin {
     }
 
     @Inject(method = "save(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/core/HolderLookup$Provider;)Lnet/minecraft/nbt/CompoundTag;",
-            at = @At("RETURN"), require = 1)
+            at = @At("RETURN"))
     private void arcadia$onSaveEnd(CompoundTag tag, HolderLookup.Provider registries, CallbackInfoReturnable<CompoundTag> cir) {
         ArcadiaStorageSaveCache.onSaveEnd();
     }

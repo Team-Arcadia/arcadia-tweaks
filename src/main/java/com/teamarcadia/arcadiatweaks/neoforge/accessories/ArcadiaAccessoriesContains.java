@@ -1,5 +1,6 @@
 package com.teamarcadia.arcadiatweaks.neoforge.accessories;
 
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesTweaks;
 import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
@@ -48,6 +49,16 @@ public final class ArcadiaAccessoriesContains {
         if (!AccessoriesTweaks.containsFastPathEnabled()) {
             return false;
         }
+        try {
+            return replaced(inventory, stack, cir);
+        } catch (RuntimeException | LinkageError e) {
+            // The original body makes the same calls again: an error of Accessories itself comes out of it.
+            ModulePatch.ACCESSORIES.fail("the inventory check", e);
+            return false;
+        }
+    }
+
+    private static boolean replaced(Inventory inventory, ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
         final Player player = inventory.player;
         if (player.level().isClientSide()) {
             return false;

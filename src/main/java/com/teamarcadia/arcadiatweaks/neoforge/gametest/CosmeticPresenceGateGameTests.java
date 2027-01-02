@@ -6,6 +6,7 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.CosmeticGate;
+import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.CosmeticMixinAudit;
 import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.ItemPresence;
 import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
@@ -389,7 +390,7 @@ public final class CosmeticPresenceGateGameTests {
             CosmeticGate.setBrokenForTesting(false);
             remove(player);
         }
-        helper.assertValueEqual(caught, CosmeticGate.GATED_PROCEDURES.size(), "every gated procedure should expose the wrong gate");
+        helper.assertValueEqual(caught, CosmeticMixinAudit.GATED_PROCEDURES.size(), "every gated procedure should expose the wrong gate");
         helper.succeed();
     }
 
@@ -955,7 +956,7 @@ public final class CosmeticPresenceGateGameTests {
                 if (items.size() != containsCalls || advancement == null) {
                     throw new IllegalStateException(className + ": " + items.size() + " items for " + containsCalls + " contains calls");
                 }
-                list.add(new Procedure(className, execute, advancement, List.copyOf(items), CosmeticGate.GATED_PROCEDURES.contains(className)));
+                list.add(new Procedure(className, execute, advancement, List.copyOf(items), CosmeticMixinAudit.GATED_PROCEDURES.contains(className)));
             } catch (ReflectiveOperationException | java.io.IOException e) {
                 throw new IllegalStateException("Cannot read cosmetic procedure " + className, e);
             }
