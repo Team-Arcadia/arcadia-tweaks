@@ -5,8 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "server": [
-    "EntityMoveGuardMixin",
-    "HelloWorldMixin"
+    "EntityMoveGuardMixin"
   ],
   "client": [
     "client.LevelChunkThreadGuardMixin"
