@@ -1,10 +1,11 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.simplyswords;
 
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -31,32 +32,24 @@ import java.util.UUID;
 @Mixin(targets = "net.sweenus.simplyswords.world.GloamStainManager")
 public abstract class GloamStainPurgeMixin {
 
-    @Unique
-    private static final List<Entity> arcadia$pendingDiscards = new ArrayList<>();
-
-    @Inject(method = "purgeOrphans", at = @At("HEAD"))
-    private static void arcadia$resetPending(ServerLevel level, Set<UUID> keep, CallbackInfo ci) {
-        arcadia$pendingDiscards.clear();
-    }
-
     @Redirect(method = "purgeOrphans",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;discard()V"))
-    private static void arcadia$deferDiscard(Entity entity) {
-        if (ArcadiaConfig.GLOAM_PURGE_DEFERRED_DISCARD.get()) {
-            arcadia$pendingDiscards.add(entity);
-        } else {
+    private static void arcadia$deferDiscard(Entity entity, @Share("pendingDiscards") LocalRef<List<Entity>> pending) {
+        if (!ArcadiaConfig.GLOAM_PURGE_DEFERRED_DISCARD.get()) {
             entity.discard();
+            return;
         }
+        if (pending.get() == null) {
+            pending.set(new ArrayList<>());
+        }
+        pending.get().add(entity);
     }
 
     @Inject(method = "purgeOrphans", at = @At("RETURN"))
-    private static void arcadia$discardPending(ServerLevel level, Set<UUID> keep, CallbackInfo ci) {
-        if (arcadia$pendingDiscards.isEmpty()) {
-            return;
+    private static void arcadia$discardPending(ServerLevel level, Set<UUID> keep, CallbackInfo ci,
+                                               @Share("pendingDiscards") LocalRef<List<Entity>> pending) {
+        if (pending.get() != null) {
+            pending.get().forEach(Entity::discard);
         }
-        for (Entity entity : arcadia$pendingDiscards) {
-            entity.discard();
-        }
-        arcadia$pendingDiscards.clear();
     }
 }
