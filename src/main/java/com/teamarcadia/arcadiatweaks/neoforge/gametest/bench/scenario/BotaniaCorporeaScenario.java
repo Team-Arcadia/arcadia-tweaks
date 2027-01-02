@@ -1,5 +1,6 @@
 package com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario;
 
+import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.BenchScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.BenchSwitches;
 import net.minecraft.core.BlockPos;
@@ -56,7 +57,10 @@ public final class BotaniaCorporeaScenario implements BenchScenario {
 
     @Override
     public List<BenchSwitches.Switch> switches() {
-        return List.of();
+        return List.of(
+                BenchSwitches.Switch.of("modules.botania", ArcadiaConfig.MODULE_BOTANIA_ENABLED),
+                BenchSwitches.Switch.of("botania.skip_repeated_corporea_walks", ArcadiaConfig.BOTANIA.skipRepeatedCorporeaWalks)
+        );
     }
 
     @Override
