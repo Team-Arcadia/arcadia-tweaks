@@ -261,6 +261,10 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     Entry.bool("A1 contains fast path", ArcadiaConfig.ACCESSORIES.containsFastPath),
                     Entry.bool("A2 trimmed entity tick", ArcadiaConfig.ACCESSORIES.tickAllocationTrimmed))));
         }
+        if (ArcadiaPatchVariant.hasBotania()) {
+            result.add(new Section("Botania", "Repartiteurs de mana (Botania Revived)", ArcadiaConfig.MODULE_BOTANIA_ENABLED, ModulePatch.BOTANIA, List.of(
+                    Entry.bool("Reuse burst simulation", ArcadiaConfig.BOTANIA.reuseBurstSimulation))));
+        }
         if (ArcadiaPatchVariant.hasSpareWork()) {
             result.add(new Section("Spare work", "Travail inutile evite, resultat identique", ArcadiaConfig.MODULE_SPARE_WORK_ENABLED, null, List.of(
                     Entry.bool("FastSuite empty lookup", ArcadiaConfig.SPARE_WORK.fastSuiteSkipEmptyParallelLookup, ModulePatch.FAST_SUITE),
@@ -277,7 +281,8 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                 Entry.bool("Runic Forge level lock", ArcadiaConfig.RUNIC_FORGE_LOCK_ENABLED, ModulePatch.RUNIC_FORGE),
                 Entry.bool("Gloam stain purge fix", ArcadiaConfig.GLOAM_PURGE_DEFERRED_DISCARD, ModulePatch.GLOAM_PURGE),
                 Entry.bool("Copycats+ keep materials", ArcadiaConfig.COPYCATS_KEEP_MATERIALS_ON_REMOVE, ModulePatch.COPYCATS),
-                Entry.bool("Macaw's garage door guard", ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD, ModulePatch.MACAWS_DOORS))));
+                Entry.bool("Macaw's garage door guard", ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD, ModulePatch.MACAWS_DOORS),
+                Entry.bool("Iron's Spells blank scroll guard", ArcadiaConfig.IRONS_SPELLS_BLANK_SCROLL_GUARD, ModulePatch.IRONS_SPELLS))));
         return result;
     }
 

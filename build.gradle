@@ -82,6 +82,10 @@ dependencies {
     compileOnly  files("libs/ftb-quests-neoforge-${ftbquests_version}.jar")
     // Macaw's Doors: the garage door guard targets GarageDoor.
     compileOnly  files("libs/mcw-doors-${mcwdoors_version}-mc1.21.1neoforge.jar")
+    // Iron's Spells: the blank scroll guard targets AlchemistCauldronTile.
+    compileOnly  files("libs/irons_spellbooks-1.21.1-${ironsspellbooks_version}.jar")
+    // Botania: the mana spreader optimization targets ManaSpreaderBlockEntity and ManaBurstEntity.
+    compileOnly  files("libs/Botania-Revived-1.21.1-${botania_version}-NeoForge.jar")
 
     runtimeOnly  files("libs/botanypots-neoforge-1.21.1-${botanypots_version}.jar")
     runtimeOnly  files("libs/bookshelf-neoforge-1.21.1-${bookshelf_version}.jar")
@@ -117,6 +121,10 @@ dependencies {
     runtimeOnly  files("libs/ImmersiveEngineering-1.21.1-${immersiveengineering_version}.jar")
     runtimeOnly  files("libs/ftb-quests-neoforge-${ftbquests_version}.jar")
     runtimeOnly  files("libs/mcw-doors-${mcwdoors_version}-mc1.21.1neoforge.jar")
+    runtimeOnly  files("libs/irons_spellbooks-1.21.1-${ironsspellbooks_version}.jar")
+    runtimeOnly  files("libs/Botania-Revived-1.21.1-${botania_version}-NeoForge.jar")
+    runtimeOnly  files("libs/irons_lib-1.21.1-${ironslib_version}.jar")
+    runtimeOnly  files("libs/player-animation-lib-forge-${playeranimator_version}.jar")
 
     // Copycats+ needs Create at runtime, so it stays out of the dev runs; the tests only read its bytecode.
     testRuntimeOnly files("libs/copycats-${copycats_version}-neoforge.jar")
@@ -133,7 +141,7 @@ if (project.hasProperty('noTargetMods')) {
 }
 
 neoForge {
-    version = neoforge_version
+    version = neoforge_dev_version
 
     parchment {
         minecraftVersion = parchment_minecraft_version
@@ -245,7 +253,9 @@ def patchMixinConfigs = [
     accessories   : "${mod_id}.accessories.mixins.json",
     copycats      : "${mod_id}.copycats.mixins.json",
     sparework     : "${mod_id}.sparework.mixins.json",
-    macawsdoors   : "${mod_id}.macawsdoors.mixins.json"
+    macawsdoors   : "${mod_id}.macawsdoors.mixins.json",
+    ironsspells   : "${mod_id}.ironsspells.mixins.json",
+    botania       : "${mod_id}.botania.mixins.json"
 ]
 
 def patchJarVariants = [
@@ -253,8 +263,8 @@ def patchJarVariants = [
         taskName      : 'jarAllPatches',
         classifier    : 'all',
         displayName   : 'all patches',
-        mixinConfigs  : [baseMixinConfig, patchMixinConfigs.botany, patchMixinConfigs.refinedstorage, patchMixinConfigs.mekanism, patchMixinConfigs.waystones, patchMixinConfigs.simplyswords, patchMixinConfigs.cosmetic, patchMixinConfigs.accessories, patchMixinConfigs.copycats, patchMixinConfigs.sparework, patchMixinConfigs.macawsdoors],
-        optionalDeps  : ['botanypots', 'refinedstorage', 'mekanism', 'waystones', 'ftbteams', 'simplyswords', 'cosmeticweaponsmod', 'cosmeticarmoursmod', 'accessories', 'copycats', 'fastsuite', 'crabbersdelight', 'immersiveengineering', 'ftbquests', 'mcwdoors'],
+        mixinConfigs  : [baseMixinConfig, patchMixinConfigs.botany, patchMixinConfigs.refinedstorage, patchMixinConfigs.mekanism, patchMixinConfigs.waystones, patchMixinConfigs.simplyswords, patchMixinConfigs.cosmetic, patchMixinConfigs.accessories, patchMixinConfigs.copycats, patchMixinConfigs.sparework, patchMixinConfigs.macawsdoors, patchMixinConfigs.ironsspells, patchMixinConfigs.botania],
+        optionalDeps  : ['botanypots', 'refinedstorage', 'mekanism', 'waystones', 'ftbteams', 'simplyswords', 'cosmeticweaponsmod', 'cosmeticarmoursmod', 'accessories', 'copycats', 'fastsuite', 'crabbersdelight', 'immersiveengineering', 'ftbquests', 'mcwdoors', 'irons_spellbooks', 'botania'],
         excludedClasses: []
     ],
     botany        : [
@@ -279,6 +289,9 @@ def patchJarVariants = [
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/copycats/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/ironsspells/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/botania/**',
             'com/teamarcadia/arcadiatweaks/neoforge/sparework/**'
         ]
     ],
@@ -304,6 +317,9 @@ def patchJarVariants = [
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/copycats/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/ironsspells/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/botania/**',
             'com/teamarcadia/arcadiatweaks/neoforge/sparework/**'
         ]
     ],
@@ -329,6 +345,9 @@ def patchJarVariants = [
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/copycats/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/ironsspells/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/botania/**',
             'com/teamarcadia/arcadiatweaks/neoforge/sparework/**'
         ]
     ],
@@ -354,6 +373,9 @@ def patchJarVariants = [
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/copycats/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/**',
             'com/teamarcadia/arcadiatweaks/neoforge/mixin/macawsdoors/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/ironsspells/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/**',
+            'com/teamarcadia/arcadiatweaks/neoforge/botania/**',
             'com/teamarcadia/arcadiatweaks/neoforge/sparework/**'
         ]
     ]
@@ -537,6 +559,30 @@ ordering = "AFTER"
 side = "BOTH"
 """
     }
+    if (variant.optionalDeps.contains('irons_spellbooks')) {
+        optionalDependencyBlocks += """
+
+# Iron's Spells is optional at load time. Its crash fix only applies to the verified build.
+[[dependencies.${mod_id}]]
+modId = "irons_spellbooks"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+"""
+    }
+    if (variant.optionalDeps.contains('botania')) {
+        optionalDependencyBlocks += """
+
+# Botania Revived is optional at load time. Its optimization only applies to the verified build.
+[[dependencies.${mod_id}]]
+modId = "botania"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+"""
+    }
     if (variant.optionalDeps.contains('ftbteams')) {
         optionalDependencyBlocks += """
 
@@ -702,7 +748,7 @@ jar {
             'Implementation-Title'    : mod_name,
             'Implementation-Version'  : mod_version,
             'Implementation-Vendor'   : mod_authors,
-            'MixinConfigs'            : "${mod_id}.mixins.json,${mod_id}.botany.mixins.json,${mod_id}.refinedstorage.mixins.json,${mod_id}.mekanism.mixins.json,${mod_id}.waystones.mixins.json,${mod_id}.simplyswords.mixins.json,${mod_id}.cosmetic.mixins.json,${mod_id}.accessories.mixins.json,${mod_id}.copycats.mixins.json,${mod_id}.sparework.mixins.json,${mod_id}.macawsdoors.mixins.json"
+            'MixinConfigs'            : "${mod_id}.mixins.json,${mod_id}.botany.mixins.json,${mod_id}.refinedstorage.mixins.json,${mod_id}.mekanism.mixins.json,${mod_id}.waystones.mixins.json,${mod_id}.simplyswords.mixins.json,${mod_id}.cosmetic.mixins.json,${mod_id}.accessories.mixins.json,${mod_id}.copycats.mixins.json,${mod_id}.sparework.mixins.json,${mod_id}.macawsdoors.mixins.json,${mod_id}.ironsspells.mixins.json,${mod_id}.botania.mixins.json"
         ])
     }
 }

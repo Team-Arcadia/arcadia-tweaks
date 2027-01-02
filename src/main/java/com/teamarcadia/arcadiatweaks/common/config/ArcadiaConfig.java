@@ -1,6 +1,7 @@
 package com.teamarcadia.arcadiatweaks.common.config;
 
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesConfig;
+import com.teamarcadia.arcadiatweaks.common.modules.botania.BotaniaConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.botany.BotanyConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.cosmetic.CosmeticConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.mekanism.MekanismConfig;
@@ -20,6 +21,7 @@ public final class ArcadiaConfig {
     public static final ModConfigSpec.BooleanValue MODULE_COSMETIC_ENABLED;
     public static final ModConfigSpec.BooleanValue MODULE_ACCESSORIES_ENABLED;
     public static final ModConfigSpec.BooleanValue MODULE_SPARE_WORK_ENABLED;
+    public static final ModConfigSpec.BooleanValue MODULE_BOTANIA_ENABLED;
 
     public static final ModConfigSpec.BooleanValue ENTITY_MOVE_GUARD_ENABLED;
     public static final ModConfigSpec.DoubleValue ENTITY_MOVE_GUARD_LIMIT;
@@ -28,6 +30,7 @@ public final class ArcadiaConfig {
     public static final ModConfigSpec.BooleanValue COPYCATS_KEEP_MATERIALS_ON_REMOVE;
     public static final ModConfigSpec.BooleanValue CLIENT_BLOCK_ENTITY_THREAD_GUARD;
     public static final ModConfigSpec.BooleanValue MACAWS_GARAGE_DOOR_GUARD;
+    public static final ModConfigSpec.BooleanValue IRONS_SPELLS_BLANK_SCROLL_GUARD;
 
     public static final BotanyConfig BOTANY;
     public static final RefinedStorageConfig REFINED_STORAGE;
@@ -36,6 +39,7 @@ public final class ArcadiaConfig {
     public static final CosmeticConfig COSMETIC;
     public static final AccessoriesConfig ACCESSORIES;
     public static final SpareWorkConfig SPARE_WORK;
+    public static final BotaniaConfig BOTANIA;
 
     public static final ModConfigSpec SPEC;
 
@@ -63,6 +67,9 @@ public final class ArcadiaConfig {
                 .comment("Enable the spare work module: work other mods and the game repeat for nothing, skipped",
                         "with the same results (FastSuite, Simply Swords, Crabber's Delight, structure lookups).")
                 .define("sparework", true);
+        MODULE_BOTANIA_ENABLED = BUILDER
+                .comment("Enable the Botania optimization module.")
+                .define("botania", true);
         BUILDER.pop();
 
         BUILDER.comment("Server safety guards").push("safety");
@@ -109,6 +116,13 @@ public final class ArcadiaConfig {
                         "refused no longer toggles its neighbours. Read from each side's own config. Without a refused",
                         "write nothing changes. Turns itself off, with a warning, on a Macaw's Doors build other than 1.1.5.")
                 .define("macawsGarageDoorGuard", true);
+        IRONS_SPELLS_BLANK_SCROLL_GUARD = BUILDER
+                .comment("Iron's Spells: an alchemist cauldron reads the spell of the scroll it melts without checking that there is",
+                        "one. A scroll without its spell_container component crashed the server with a NullPointerException, and",
+                        "again at each start while it stayed in the cauldron. Such a scroll gives common ink. Every other scroll",
+                        "gives the ink it always gave. Turns itself off, with a warning, on an Iron's Spells build whose code is",
+                        "not the one of 3.16.5.")
+                .define("ironsSpellsBlankScrollGuard", true);
         BUILDER.pop();
 
         BOTANY = new BotanyConfig(BUILDER);
@@ -118,6 +132,7 @@ public final class ArcadiaConfig {
         COSMETIC = new CosmeticConfig(BUILDER);
         ACCESSORIES = new AccessoriesConfig(BUILDER);
         SPARE_WORK = new SpareWorkConfig(BUILDER);
+        BOTANIA = new BotaniaConfig(BUILDER);
 
         SPEC = BUILDER.build();
     }

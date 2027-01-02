@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "plugin": "com.teamarcadia.arcadiatweaks.neoforge.mixin.ironsspells.IronsSpellsMixinPlugin",
+  "package": "com.teamarcadia.arcadiatweaks.neoforge.mixin.ironsspells",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AlchemistCauldronBlankScrollMixin"
+  ],
+  "server": [],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
