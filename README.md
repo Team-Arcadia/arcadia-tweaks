@@ -226,7 +226,7 @@ Add `-PnoTargetMods` to start with ArcadiaTweaks alone, without any of the mods 
 ./gradlew runGameTestServer
 ```
 
-The suite is 127 JUnit tests and 109 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
+The suite is 127 JUnit tests and 111 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
 
 The GameTests cover the entity movement guard, the Waystones team visibility (with real FTB Teams parties) and the Runic Forge (a FakePlayer driving the real Simply Swords menu). Simply Swords needs SimplyTooltips, fzzy_config and Kotlin for Forge at runtime, hence the three dev runtime jars above.
 
@@ -900,7 +900,7 @@ Ajouter `-PnoTargetMods` pour démarrer avec ArcadiaTweaks seul, sans aucun des 
 ./gradlew runGameTestServer
 ```
 
-La suite compte 127 tests JUnit et 109 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
+La suite compte 127 tests JUnit et 111 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
 
 Les GameTests couvrent le garde-fou de mouvement des entités, la visibilité d'équipe de Waystones (avec de vraies parties FTB Teams) et la Runic Forge (un FakePlayer qui manipule le vrai menu de Simply Swords). Simply Swords a besoin de SimplyTooltips, fzzy_config et Kotlin for Forge à l'exécution, d'où les trois jars d'exécution de dev ci-dessus.
 

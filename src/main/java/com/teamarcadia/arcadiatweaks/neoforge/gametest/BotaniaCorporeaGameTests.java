@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -51,7 +52,8 @@ public final class BotaniaCorporeaGameTests {
 
     private static final int ABOVE_THE_TESTS = 20;
     private static final int SIDE = 4;
-    private static final int LAYERS = 2;
+    /** From the top layer a spark reaches the bottom one, 8 blocks below, but not the other way round. */
+    private static final int LAYERS = 3;
     /** A spark reaches the next two barrels of a row, not the third. */
     private static final int SPACING = 4;
     private static final int TICKS = 80;
@@ -200,6 +202,47 @@ public final class BotaniaCorporeaGameTests {
             room.clear();
         }
         helper.assertValueEqual(networks[1], networks[0], "networks after loading");
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH + "two_masters")
+    public static void aMasterTakesASparkBack(GameTestHelper helper) {
+        compareOnce(helper, room -> {
+            final int top = (LAYERS - 1) * SIDE * SIDE;
+            room.place(room.barrels.get(top + 1), DyeColor.WHITE, true);
+            room.place(room.barrels.get(SIDE), DyeColor.WHITE, true);
+            room.place(room.barrels.get(top + 3), DyeColor.WHITE, false);
+            room.place(room.barrels.get(0), DyeColor.WHITE, false);
+            // Both masters reach the last spark, only the top one reaches the third, which makes it walk again.
+            for (int number = 0; number < 3; number++) {
+                room.sparks.get(number).tick();
+            }
+        });
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH + "out_of_reach")
+    public static void aSparkTheWalkMissedGetsNoMaster(GameTestHelper helper) {
+        compareOnce(helper, room -> {
+            room.place(room.barrels.get(0), DyeColor.WHITE, true);
+            // Never added to the level: it finds the master, whose walk does not find it.
+            final CorporeaSparkEntity unseen = new CorporeaSparkEntity(BotaniaEntities.CORPOREA_SPARK, room.level);
+            Room.putOn(unseen, room.barrels.get(1));
+            unseen.setNetwork(DyeColor.WHITE);
+            room.sparks.put(1, unseen);
+            room.tickSparks();
+        });
+    }
+
+    private static void compareOnce(GameTestHelper helper, Consumer<Room> scene) {
+        final String[] networks = new String[2];
+        for (boolean skip : new boolean[] {false, true}) {
+            ArcadiaConfig.BOTANIA.skipRepeatedCorporeaWalks.set(skip);
+            final Room room = new Room(helper, 0);
+            scene.accept(room);
+            networks[skip ? 1 : 0] = room.networks();
+            room.clear();
+        }
+        helper.assertValueEqual(networks[1], networks[0], "networks");
         helper.succeed();
     }
 
