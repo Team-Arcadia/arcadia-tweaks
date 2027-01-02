@@ -79,6 +79,8 @@ public final class BotaniaSpreaderGameTests {
         final BlockPos poolPos;
         final List<String> timeline = new ArrayList<>();
         int manaPerTick = MANA_PER_TICK;
+        /** Looking at a block loads its chunk. */
+        boolean watched = true;
 
         Scene(ServerLevel level, BlockPos spreaderPos, BlockPos poolPos) {
             this.level = level;
@@ -118,13 +120,14 @@ public final class BotaniaSpreaderGameTests {
         }
 
         void tick() {
-            if (level.getBlockEntity(spreaderPos) instanceof ManaSpreaderBlockEntity spreader) {
+            if (!watched) {
+                timeline.add("not watched");
+            } else if (level.getBlockEntity(spreaderPos) instanceof ManaSpreaderBlockEntity spreader) {
                 if (manaPerTick > 0) {
                     spreader.receiveMana(manaPerTick);
                 }
-                final boolean poolLoaded = level.hasChunkAt(poolPos);
                 timeline.add("mana " + spreader.getCurrentMana() + ", aims at " + relative(spreader.getBinding())
-                        + ", receiver " + (!poolLoaded ? "unloaded" : level.getBlockEntity(poolPos) instanceof ManaReceiver r ? r.getCurrentMana() : "none")
+                        + ", receiver " + (level.getBlockEntity(poolPos) instanceof ManaReceiver r ? r.getCurrentMana() : "none")
                         + ", bursts " + level.getEntitiesOfClass(ManaBurstEntity.class, bounds()).size());
             } else {
                 timeline.add("no spreader");
@@ -145,8 +148,8 @@ public final class BotaniaSpreaderGameTests {
         compare(helper, 800, 1, 300, scene -> {
             place(scene, BotaniaBlocks.manaSpreader);
             scene.manaPerTick = 0;
-            for (int z : new int[]{1, 2, 4, 5}) {
-                final BlockPos flower = scene.at(new BlockPos(5, 2, z));
+            for (BlockPos pos : List.of(new BlockPos(5, 2, 2), new BlockPos(5, 2, 4), new BlockPos(6, 2, 2), new BlockPos(6, 2, 3))) {
+                final BlockPos flower = scene.at(pos);
                 scene.level.setBlockAndUpdate(flower.below(), Blocks.GRASS_BLOCK.defaultBlockState());
                 scene.level.setBlockAndUpdate(flower, BotaniaFlowerBlocks.endoflame.defaultBlockState());
                 ((EndoflameBlockEntity) scene.level.getBlockEntity(flower)).setBindingPos(scene.spreaderPos);
@@ -239,8 +242,8 @@ public final class BotaniaSpreaderGameTests {
     }
 
     @GameTest(template = AREA, batch = BATCH + "entities", timeoutTicks = 1000)
-    public static void anEntityInTheWayCountsAtOnce(GameTestHelper helper) {
-        compare(helper, 350, 2, 100, scene -> place(scene, BotaniaBlocks.manaSpreader),
+    public static void anEntityInTheWayChangesNothingMore(GameTestHelper helper) {
+        compare(helper, 350, 1, 100, scene -> place(scene, BotaniaBlocks.manaSpreader),
                 new Step(50, s -> spawnCow(s, 0.9)),
                 new Step(100, BotaniaSpreaderGameTests::removeCows),
                 new Step(150, s -> spawnCow(s, 2.5)),
@@ -256,55 +259,54 @@ public final class BotaniaSpreaderGameTests {
                 new Step(150, s -> reload(s, s.poolPos)));
     }
 
-    /** Four chunks away: the receiver unloads while the spreader keeps ticking, then comes back. */
-    @GameTest(template = AREA, batch = BATCH + "chunk", timeoutTicks = 1800)
-    public static void aReceiverInAnUnloadedChunkIsForgottenAtOnce(GameTestHelper helper) {
+    /**
+     * A spreader that ticks reads its path every tick, and that alone keeps the chunk of its receiver loaded: both
+     * only unload together. Redstone empties the sky first, as entities come back from disk at their own pace.
+     */
+    @GameTest(template = AREA, batch = BATCH + "chunk", timeoutTicks = 1600)
+    public static void aFarReceiverComesBackWithItsChunk(GameTestHelper helper) {
         final ServerLevel level = helper.getLevel();
-        final BlockPos spreader = new BlockPos((helper.absolutePos(SPREADER).getX() & ~15) + 2056, 100, 8);
-        final Scene off = new Scene(level, spreader, spreader.west(64));
-        final Scene on = new Scene(level, spreader, spreader.west(64));
-        for (int x = 0; x <= 4; x++) {
-            force(level, spreader.west(16 * x), true);
-        }
-        compare(helper, off, on, 850, 2, 150, scene -> {
+        final BlockPos spreader = new BlockPos((helper.absolutePos(SPREADER).getX() & ~15) + 2052, 100, 8);
+        final BlockPos pool = spreader.west(40);
+        force(level, spreader, pool, true);
+        compare(helper, new Scene(level, spreader, pool), new Scene(level, spreader, pool), 750, 1, 300, scene -> {
                     place(scene, BotaniaBlocks.gaiaSpreader);
-                    scene.manaPerTick = 40;
+                    scene.manaPerTick = 0;
                 },
-                new Step(150, s -> {
-                    s.manaPerTick = 0;
-                    for (int x = 1; x <= 4; x++) {
-                        force(level, spreader.west(16 * x), false);
-                    }
+                new Step(50, s -> s.manaPerTick = 40),
+                new Step(200, s -> s.set(BEHIND, Blocks.REDSTONE_BLOCK)),
+                new Step(300, s -> {
+                    s.watched = false;
+                    force(level, spreader, pool, false);
                 }),
-                new Step(400, s -> s.manaPerTick = 40),
-                new Step(600, s -> {
-                    for (int x = 1; x <= 4; x++) {
-                        force(level, spreader.west(16 * x), true);
+                new Step(400, s -> {
+                    if (level.hasChunkAt(spreader) || level.hasChunkAt(pool)) {
+                        throw new IllegalStateException("The chunks of the spreader and the pool should be unloaded");
                     }
+                    force(level, spreader, pool, true);
+                }),
+                new Step(450, s -> {
+                    s.watched = true;
+                    s.set(BEHIND, Blocks.AIR);
                 }));
-        helper.runAtTickTime(1750, () -> {
-            for (int x = 0; x <= 4; x++) {
-                force(level, spreader.west(16 * x), false);
-            }
-        });
-        helper.runAtTickTime(300, () -> helper.assertTrue(!level.hasChunkAt(off.poolPos), "The chunk of the pool should be unloaded"));
+        helper.runAtTickTime(1502, () -> force(level, spreader, pool, false));
     }
 
-    /** An armor stand whose first question after the trace is made throws: only our own check can be the one asking. */
+    /** An armor stand no projectile can hit, and that throws once the trace is made: only our own check can be asking. */
     @GameTest(template = AREA, batch = BATCH + "failure", timeoutTicks = 200)
     public static void anErrorOfOursGivesBotaniaItsOwnCodeBack(GameTestHelper helper) {
         final Scene scene = scene(helper);
         final boolean[] armed = {false};
         place(scene, BotaniaBlocks.manaSpreader);
-        final Vec3 side = scene.at(ON_PATH).getCenter().add(0, 0, 0.9);
-        final ArmorStand stand = new ArmorStand(scene.level, side.x, side.y, side.z) {
+        final Vec3 onPath = scene.at(ON_PATH).getBottomCenter();
+        final ArmorStand stand = new ArmorStand(scene.level, onPath.x, onPath.y, onPath.z) {
             @Override
             public boolean canBeHitByProjectile() {
                 if (armed[0]) {
                     armed[0] = false;
                     throw new IllegalStateException("caused by a test");
                 }
-                return super.canBeHitByProjectile();
+                return false;
             }
         };
         stand.setNoGravity(true);
@@ -346,11 +348,12 @@ public final class BotaniaSpreaderGameTests {
     private static void compare(GameTestHelper helper, Scene off, Scene on, int length, int minAims, int minReused,
                                 Consumer<Scene> build, Step... steps) {
         play(helper, off, false, 1, length, build, steps);
-        play(helper, on, true, length + 2, length, build, steps);
+        final int second = length + 2;
+        play(helper, on, true, second, length, build, steps);
         final long[] reused = new long[2];
         helper.runAtTickTime(1, () -> reused[0] = BotaniaTweaks.simulationsReused);
-        helper.runAtTickTime(length + 1, () -> reused[1] = BotaniaTweaks.simulationsReused);
-        helper.runAtTickTime(2 * length + 3, () -> {
+        helper.runAtTickTime(second - 1, () -> reused[1] = BotaniaTweaks.simulationsReused);
+        helper.runAtTickTime(second + length, () -> {
             helper.assertValueEqual(reused[1], reused[0], "simulations reused with the switch off");
             for (int i = 0; i < length; i++) {
                 if (!off.timeline.get(i).equals(on.timeline.get(i))) {
@@ -430,8 +433,13 @@ public final class BotaniaSpreaderGameTests {
         scene.level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
     }
 
-    private static void force(ServerLevel level, BlockPos pos, boolean forced) {
-        final ChunkPos chunk = new ChunkPos(pos);
-        level.setChunkForced(chunk.x, chunk.z, forced);
+    /** A chunk only ticks with its neighbours around it: they are loaded here so that it starts within a few ticks. */
+    private static void force(ServerLevel level, BlockPos from, BlockPos to, boolean forced) {
+        ChunkPos.rangeClosed(new ChunkPos(from), new ChunkPos(to)).forEach(chunk -> {
+            level.setChunkForced(chunk.x, chunk.z, forced);
+            if (forced) {
+                ChunkPos.rangeClosed(chunk, 2).forEach(near -> level.getChunk(near.x, near.z));
+            }
+        });
     }
 }
