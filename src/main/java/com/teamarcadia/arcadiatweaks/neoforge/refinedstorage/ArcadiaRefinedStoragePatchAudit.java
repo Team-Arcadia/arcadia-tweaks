@@ -7,7 +7,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
 /**
- * Startup check of the Refined Storage patches S1 to S4, A1 and B1 to B3: loads each target class (which is
+ * Startup check of the Refined Storage patches S1 to S5, A1 and B1 to B3: loads each target class (which is
  * when Mixin patches it, so a broken patch shows at startup instead of in the middle of a game) and
  * looks for what the patch added to it. A class only loads when it is first used, so without this a
  * fresh world with no importer or exporter would never say whether the patches apply.
@@ -49,6 +49,10 @@ public final class ArcadiaRefinedStoragePatchAudit {
     public static boolean quietDebugLogsApplied() {
         return hasMethodNamed(COMMON + "storage.externalstorage.AbstractExternalStorageBlockEntity", "arcadia$keepChangedDebugLine")
                 && hasMethodNamed(COMMON + "networking.NetworkTransmitterBlockEntity", "arcadia$keepRetryDebugLine");
+    }
+
+    public static boolean saveSkipCopyApplied() {
+        return hasMethodNamed("net.minecraft.world.level.saveddata.SavedData", "arcadia$copyForWriter");
     }
 
     /** A1: the static field holding the network between the two redirects of {@code CraftingState.of}. */

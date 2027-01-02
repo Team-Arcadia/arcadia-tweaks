@@ -23,6 +23,8 @@ public enum ModulePatch {
     CLIENT_CHUNK_GUARD("chunkguard", "Minecraft", () -> ArcadiaConfig.CLIENT_BLOCK_ENTITY_THREAD_GUARD.get()),
     BOTANY("botany", "Botany Pots", () -> ArcadiaConfig.MODULE_BOTANY_ENABLED.get(), "botanypots"),
     REFINED_STORAGE("refinedstorage", "Refined Storage", () -> ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get(), "refinedstorage"),
+    REFINED_STORAGE_SKIP_COPY("refinedstorage-skipcopy", "NeoForge or Refined Storage", () -> ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get()
+            && ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy.get(), "refinedstorage"),
     MEKANISM("mekanism", "Mekanism", () -> ArcadiaConfig.MODULE_MEKANISM_ENABLED.get(), "mekanism"),
     MEKANISM_CLIENT("mekanism-client", "Mekanism", () -> ArcadiaConfig.MODULE_MEKANISM_ENABLED.get(), "mekanism"),
     WAYSTONES("waystones", "Waystones", () -> ArcadiaConfig.MODULE_WAYSTONES_ENABLED.get(), "waystones", "ftbteams"),

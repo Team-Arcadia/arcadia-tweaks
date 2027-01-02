@@ -28,6 +28,9 @@ public final class RefinedStorageMixinPlugin extends ArcadiaMixinPlugin {
             Map.entry("ExternalTaskPatternSinkBackoffMixin", "com.refinedmods.refinedstorage.api.autocrafting.task.ExternalTaskPattern")
     );
 
+    /** On a class of the game: kept out of {@link #TARGETS} so that a NeoForge change there only turns S5 off. */
+    private static final String SKIP_COPY_MIXIN = "SavedDataSkipCopyMixin";
+
     private static final String BASE_NODE = "com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity";
     private static final String TRANSMITTER = "com.refinedmods.refinedstorage.common.networking.NetworkTransmitterBlockEntity";
     private static final String EXTERNAL_STORAGE = "com.refinedmods.refinedstorage.common.storage.externalstorage.AbstractExternalStorageBlockEntity";
@@ -102,15 +105,38 @@ public final class RefinedStorageMixinPlugin extends ArcadiaMixinPlugin {
             "java/util/Map.get (Ljava/lang/Object;)Ljava/lang/Object;"
     );
 
+    /**
+     * How the disks reach their file, as {@code class method descriptor} to fingerprint. Same bytecode in NeoForge 21.1.221 and
+     * 21.1.268, and in Refined Storage 2.0.9 and 2.0.15.
+     */
+    static final Map<String, String> FILE_SAVE = Map.of(
+            "net.minecraft.world.level.saveddata.SavedData save (Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V",
+            "a5b8e13c1d2ee71cf930e6b6c16b504f9362a2f2aa99fd6222026ca864a5d9fd",
+            "net.minecraft.world.level.saveddata.SavedData lambda$save$0 (Lnet/minecraft/nbt/CompoundTag;Ljava/io/File;)V",
+            "dae562728258fc1ca2574350b92b48e04a306326652e3aa5c9c19b32342e349b",
+            "com.refinedmods.refinedstorage.common.support.AbstractPlatformSavedData save (Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V",
+            "10fb29337ae29d2f072d6e290c9fcb6392bbe8259b7dfe38f760e6ed245b8634",
+            "com.refinedmods.refinedstorage.common.support.AbstractPlatformSavedData lambda$save$0 (Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V",
+            "161014217599253ee8e329bbf05240bdd3735601e87d58fd914dc7cf0cf23622",
+            "com.refinedmods.refinedstorage.neoforge.PlatformImpl saveSavedData (Lnet/minecraft/world/level/saveddata/SavedData;Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;Ljava/util/function/BiConsumer;)V",
+            "28bf977faef6af5906a343af54059b9b5d17e4aeafe4a8234cbd4b88c4e5fa64"
+    );
+
     private static Boolean storageSaveCacheCompatible;
 
     @Override
     protected ModulePatch patchOf(String mixin) {
+        if (mixin.equals(SKIP_COPY_MIXIN)) {
+            return ModulePatch.REFINED_STORAGE_SKIP_COPY;
+        }
         return TARGETS.containsKey(mixin) ? ModulePatch.REFINED_STORAGE : null;
     }
 
     @Override
     protected List<String> problems(ModulePatch patch) {
+        if (patch == ModulePatch.REFINED_STORAGE_SKIP_COPY) {
+            return storageSaveCacheCompatible() && fileSaveKnown(FILE_SAVE) ? List.of() : List.of(SKIP_COPY_MIXIN);
+        }
         return incompatible(TARGETS, RefinedStorageMixinPlugin::compatible);
     }
 
@@ -168,6 +194,14 @@ public final class RefinedStorageMixinPlugin extends ArcadiaMixinPlugin {
                 && ArcadiaMixinTargetInspector.hasField(BASE_NODE, "activenessChangeTicks", "I")
                 && ArcadiaMixinTargetInspector.hasIntConstantInMethod(BASE_NODE, "updateActiveness", UPDATE_ACTIVENESS_DESC, 20)
                 && ArcadiaMixinTargetInspector.hasOpcodeInMethod(BASE_NODE, "updateActiveness", UPDATE_ACTIVENESS_DESC, Opcodes.IREM);
+    }
+
+    /** S5 stands in for one call of a method it does not own: any change in it, or in how RS calls it, turns S5 off. */
+    static boolean fileSaveKnown(Map<String, String> pins) {
+        return pins.entrySet().stream().allMatch(pin -> {
+            final String[] target = pin.getKey().split(" ");
+            return pin.getValue().equals(ArcadiaMixinTargetInspector.methodFingerprint(target[0], target[1], target[2]));
+        });
     }
 
     /** S2 replaces the body, so it must still be exactly containsKey, the exception path, then get. */

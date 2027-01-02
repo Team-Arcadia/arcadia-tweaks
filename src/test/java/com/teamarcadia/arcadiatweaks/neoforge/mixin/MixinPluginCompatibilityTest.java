@@ -138,6 +138,24 @@ final class MixinPluginCompatibilityTest {
     }
 
     @Test
+    void refinedStoragePluginLeavesOutOnlyTheSkippedCopyWhenTheGameSavesDifferently() throws IOException {
+        final String savedData = "net.minecraft.world.level.saveddata.SavedData";
+        final String skipCopy = "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.SavedDataSkipCopyMixin";
+        assertTrue(new RefinedStorageMixinPlugin().shouldApplyMixin(savedData, skipCopy));
+
+        final byte[] bytes = patchClass(savedData, node -> {
+            final MethodNode save = method(node, "save", "(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V");
+            save.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, "java/lang/Thread", "onSpinWait", "()V"));
+        });
+        withPatchedClass(savedData, bytes, () -> {
+            final RefinedStorageMixinPlugin plugin = new RefinedStorageMixinPlugin();
+            assertFalse(plugin.shouldApplyMixin(savedData, skipCopy));
+            assertTrue(plugin.shouldApplyMixin("com.refinedmods.refinedstorage.common.storage.StorageRepositoryImpl",
+                    "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.StorageRepositoryImplMixin"), "the disk save cache");
+        });
+    }
+
+    @Test
     void mekanismPluginAcceptsBundledRuntimeTargets() {
         final MekanismMixinPlugin plugin = new MekanismMixinPlugin();
 

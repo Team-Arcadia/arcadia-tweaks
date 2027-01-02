@@ -2,8 +2,10 @@ package com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -43,6 +45,21 @@ final class RefinedStorageSaveCacheGuardTest {
         assertFalse(RefinedStorageMixinPlugin.platformStorageMethodsKnown(
                 with(RefinedStorageMixinPlugin.COLLECT_TRACKED_METHOD),
                 List.of(DELEGATION.getFirst(), "java/util/Map.clear ()V")));
+    }
+
+    @Test
+    void s5KnowsHowThisNeoForgeAndRefinedStorageWriteTheFile() {
+        assertTrue(RefinedStorageMixinPlugin.fileSaveKnown(RefinedStorageMixinPlugin.FILE_SAVE));
+    }
+
+    @Test
+    void s5IsRefusedWhenAnyOfItsMethodsChanged() {
+        for (String method : RefinedStorageMixinPlugin.FILE_SAVE.keySet()) {
+            final Map<String, String> changed = new HashMap<>(RefinedStorageMixinPlugin.FILE_SAVE);
+            changed.put(method, "another body");
+            assertFalse(RefinedStorageMixinPlugin.fileSaveKnown(changed), method);
+        }
+        assertFalse(RefinedStorageMixinPlugin.fileSaveKnown(Map.of("not.installed.Target save ()V", "")));
     }
 
     @Test

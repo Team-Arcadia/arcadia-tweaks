@@ -230,6 +230,7 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     Entry.bool("S2 single component lookup", ArcadiaConfig.REFINED_STORAGE.singleComponentLookup),
                     Entry.bool("S3 disk save cache", ArcadiaConfig.REFINED_STORAGE.storageSaveCache),
                     Entry.integer("S3 verify every N saves", ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval, 5),
+                    Entry.bool("S5 no copy at save", ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy, ModulePatch.REFINED_STORAGE_SKIP_COPY),
                     Entry.bool("S4 quiet debug logs", ArcadiaConfig.REFINED_STORAGE.quietHotDebugLogs),
                     Entry.bool("A1 autocrafting live view", ArcadiaConfig.REFINED_STORAGE.autocraftingLiveView))));
             result.add(new Section("Refined Storage IO", "Importers, exporters et machines inactifs", null, null, List.of(

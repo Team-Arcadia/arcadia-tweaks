@@ -22,7 +22,7 @@ public final class RefinedStorageModule implements ArcadiaModule {
 
     @Override
     public List<ModulePatch> patches() {
-        return List.of(ModulePatch.REFINED_STORAGE);
+        return List.of(ModulePatch.REFINED_STORAGE, ModulePatch.REFINED_STORAGE_SKIP_COPY);
     }
 
     @Override
@@ -39,6 +39,7 @@ public final class RefinedStorageModule implements ArcadiaModule {
                 new Strategy("S2", config.singleComponentLookup.get(), ArcadiaRefinedStoragePatchAudit.componentLookupApplied()),
                 new Strategy("S3", config.storageSaveCache.get(), ArcadiaRefinedStoragePatchAudit.storageSaveCacheApplied()),
                 new Strategy("S4", config.quietHotDebugLogs.get(), ArcadiaRefinedStoragePatchAudit.quietDebugLogsApplied()),
+                new Strategy("S5", config.storageSaveSkipCopy.get(), ArcadiaRefinedStoragePatchAudit.saveSkipCopyApplied()),
                 new Strategy("A1", config.autocraftingLiveView.get(), ArcadiaRefinedStoragePatchAudit.liveViewApplied()),
                 new Strategy("B1", config.importerIdleBackoff.get(), ArcadiaRefinedStoragePatchAudit.importerBackoffApplied()),
                 new Strategy("B2", config.exporterIdleBackoff.get(), ArcadiaRefinedStoragePatchAudit.exporterBackoffApplied()),
@@ -58,6 +59,10 @@ public final class RefinedStorageModule implements ArcadiaModule {
                 "[refinedstorage] Strategies enabled in the config:{} (S1 every {} ticks, S3 checks one disk in {} per save, idle max {} ticks); patches applied:{}",
                 enabled, config.activenessCheckInterval.get(), config.storageSaveCacheVerifyInterval.get(),
                 config.idleBackoffMaxTicks.get(), applied);
+        // S5 is a patch of its own: without it the disks are only copied at each save, as NeoForge does.
+        if (missing.remove("S5")) {
+            ModulePatch.REFINED_STORAGE_SKIP_COPY.unrecognized(List.of("S5"));
+        }
         if (!missing.isEmpty()) {
             ModulePatch.REFINED_STORAGE.unrecognized(missing);
         }
@@ -69,8 +74,9 @@ public final class RefinedStorageModule implements ArcadiaModule {
             return;
         }
         ArcadiaTweaks.LOGGER.info(
-                "[refinedstorage] S3 disk save cache this session: {} disks reused, {} encoded, {} checked against a fresh encoding, {}.",
+                "[refinedstorage] S3 disk save cache this session: {} disks reused, {} encoded, {} checked against a fresh encoding, {} written without another copy, {}.",
                 ArcadiaStorageSaveCache.hits(), ArcadiaStorageSaveCache.misses(), ArcadiaStorageSaveCache.verifications(),
+                ArcadiaStorageSaveCache.sharedDisks(),
                 ArcadiaStorageSaveCache.isDisabledForSession() ? "TURNED OFF by an error above" : "no difference found");
     }
 }

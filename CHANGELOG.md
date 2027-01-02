@@ -8,6 +8,7 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ### Performance
 
+- **Refined Storage: autosaves no longer copy every storage disk** — NeoForge copies the whole saved data on the server thread before writing it in the background. A disk kept by the save cache is now copied once, when it is encoded, and written as is by the next saves. With 200 disks of 300 item types, the server thread goes from 69 to 22 ms per save, and the copy from 48 to under 0.1 ms. Same file. Switch `[refinedstorage] storage_save_skip_copy_enabled`.
 - **Botania: mana spreaders stop re-checking their aim for nothing** — every drop of mana received made a spreader fly a whole test burst again. It now keeps its answer while the lens, the aim, the path and the receiver are the same. 80 spreaders fed by 160 Endoflames: from 4.9 to 1.4 ms per tick, with the same mana at the same moment. Pinned to Botania Revived 3.0.11, server side only. Switch `[botania] reuse_burst_simulation`.
 
 ### Fixed
@@ -15,6 +16,7 @@ All notable changes to ArcadiaTweaks are documented here.
 - **Iron's Spells: a scroll without a spell no longer crashes the server** — melting one in an alchemist cauldron crashed the server, then again at each start. It now gives common ink; every other scroll gives the same ink as before. Server side only, players have nothing to update. Switch `[safety] ironsSpellsBlankScrollGuard`.
 - **No patch can stop a server or a client from starting** — the two guards on the game itself (entity moves, client chunks) were mandatory: a change in NeoForge or in another mod could refuse the start. They are checked like the others and left out when the code is different.
 - **A mod whose code changed is left alone as a whole** — part of a patch could still be applied. All of its Mixins are skipped together, with one warning instead of one per Mixin. A mod that is not installed is skipped without a word.
+- **Disk save cache: a mod that asks Refined Storage for its data can no longer change the next save** — it could be given the tag kept for that save. A save to the file now only reuses tags that never left the cache.
 
 ### Added
 
@@ -28,6 +30,7 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ### Performances
 
+- **Refined Storage : les sauvegardes automatiques ne copient plus tous les disques** — NeoForge copie toutes les données sur le thread du serveur avant de les écrire en arrière-plan. Un disque gardé par le cache de sauvegarde est maintenant copié une fois, quand il est encodé, puis écrit tel quel par les sauvegardes suivantes. Avec 200 disques de 300 types d'objets, le thread du serveur passe de 69 à 22 ms par sauvegarde, et la copie de 48 à moins de 0,1 ms. Même fichier. Réglage `[refinedstorage] storage_save_skip_copy_enabled`.
 - **Botania : les répartiteurs de mana ne revérifient plus leur cible pour rien** — chaque goutte de mana reçue relançait une rafale d'essai complète. Le répartiteur garde maintenant sa réponse tant que la lentille, la visée, le trajet et le receveur sont les mêmes. 80 répartiteurs nourris par 160 Endoflammes : de 4,9 à 1,4 ms par tick, avec le même mana au même moment. Lié à Botania Revived 3.0.11, côté serveur seulement. Interrupteur `[botania] reuse_burst_simulation`.
 
 ### Correctifs
@@ -35,6 +38,7 @@ All notable changes to ArcadiaTweaks are documented here.
 - **Iron's Spells : un parchemin sans sort ne fait plus planter le serveur** — en fondre un dans un chaudron d'alchimie faisait planter le serveur, puis encore à chaque démarrage. Il donne maintenant une encre commune ; tous les autres parchemins donnent la même encre qu'avant. Côté serveur seulement, les joueurs n'ont rien à mettre à jour. Interrupteur `[safety] ironsSpellsBlankScrollGuard`.
 - **Aucun patch ne peut empêcher un serveur ou un client de démarrer** — les deux gardes posées sur le jeu lui-même (déplacements d'entités, chunks côté client) étaient obligatoires : un changement dans NeoForge ou dans un autre mod pouvait refuser le démarrage. Elles sont vérifiées comme les autres et laissées de côté quand le code est différent.
 - **Un mod dont le code a changé est laissé tranquille en entier** — une partie d'un patch pouvait encore s'appliquer. Tous ses Mixins sont écartés ensemble, avec un seul avertissement au lieu d'un par Mixin. Un mod absent est ignoré sans un mot.
+- **Cache de sauvegarde des disques : un mod qui demande ses données à Refined Storage ne peut plus modifier la sauvegarde suivante** — il pouvait recevoir le tag gardé pour elle. Une sauvegarde vers le fichier ne réutilise plus que des tags jamais sortis du cache.
 
 ### Ajouts
 
@@ -45,6 +49,8 @@ All notable changes to ArcadiaTweaks are documented here.
 
 - Les caches sont vidés à l'arrêt du serveur, et ne gardent rien de ses mondes ni de ses joueurs.
 - Le Mixin qui ne faisait que dire bonjour dans le journal au démarrage a disparu.
+
+---
 
 ## [0.3.3] - 2026-12-30
 

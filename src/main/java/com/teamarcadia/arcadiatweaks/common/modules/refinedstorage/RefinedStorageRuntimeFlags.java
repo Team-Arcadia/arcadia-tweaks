@@ -22,6 +22,7 @@ public final class RefinedStorageRuntimeFlags {
     private static volatile boolean singleComponentLookup;
     private static volatile boolean quietHotDebugLogs;
     private static volatile boolean autocraftingLiveView;
+    private static volatile boolean storageSaveSkipCopy;
     private static volatile Thread serverThread;
     private static volatile boolean importerIdleBackoff;
     private static volatile boolean exporterIdleBackoff;
@@ -52,6 +53,10 @@ public final class RefinedStorageRuntimeFlags {
 
     public static boolean autocraftingLiveView() {
         return autocraftingLiveView;
+    }
+
+    public static boolean storageSaveSkipCopy() {
+        return storageSaveSkipCopy;
     }
 
     public static boolean importerIdleBackoff() {
@@ -87,6 +92,7 @@ public final class RefinedStorageRuntimeFlags {
             singleComponentLookup = module && ArcadiaConfig.REFINED_STORAGE.singleComponentLookup.get();
             quietHotDebugLogs = module && ArcadiaConfig.REFINED_STORAGE.quietHotDebugLogs.get();
             autocraftingLiveView = module && ArcadiaConfig.REFINED_STORAGE.autocraftingLiveView.get();
+            storageSaveSkipCopy = module && ModulePatch.REFINED_STORAGE_SKIP_COPY.enabled();
             importerIdleBackoff = module && ArcadiaConfig.REFINED_STORAGE.importerIdleBackoff.get();
             exporterIdleBackoff = module && ArcadiaConfig.REFINED_STORAGE.exporterIdleBackoff.get();
             autocraftingSinkBackoff = module && ArcadiaConfig.REFINED_STORAGE.autocraftingSinkBackoff.get();
@@ -95,6 +101,7 @@ public final class RefinedStorageRuntimeFlags {
             singleComponentLookup = false;
             quietHotDebugLogs = false;
             autocraftingLiveView = false;
+            storageSaveSkipCopy = false;
             importerIdleBackoff = false;
             exporterIdleBackoff = false;
             autocraftingSinkBackoff = false;
