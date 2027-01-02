@@ -79,7 +79,10 @@ public final class BotaniaScenario implements BenchScenario {
                     }
                 }
                 final Vec3 fuel = spreader.east(2).getBottomCenter();
-                level.addFreshEntity(new ItemEntity(level, fuel.x, fuel.y, fuel.z, new ItemStack(Items.COAL_BLOCK, 16), 0, 0, 0));
+                final ItemEntity coal = new ItemEntity(level, fuel.x, fuel.y, fuel.z, new ItemStack(Items.COAL_BLOCK, 16), 0, 0, 0);
+                // A block burns longer than the five minutes an item stays on the ground.
+                coal.lifespan = Integer.MAX_VALUE;
+                level.addFreshEntity(coal);
             }
         }
     }
