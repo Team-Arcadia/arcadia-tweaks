@@ -32,6 +32,7 @@ public enum ModulePatch {
     GLOAM_PURGE("gloampurge", "Simply Swords", () -> ArcadiaConfig.GLOAM_PURGE_DEFERRED_DISCARD.get(), "simplyswords"),
     COPYCATS("copycats", "Copycats+", () -> ArcadiaConfig.COPYCATS_KEEP_MATERIALS_ON_REMOVE.get(), "copycats"),
     MACAWS_DOORS("macawsdoors", "Macaw's Doors", () -> ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD.get(), "mcwdoors"),
+    IRONS_SPELLS("ironsspells", "Iron's Spells", () -> ArcadiaConfig.IRONS_SPELLS_BLANK_SCROLL_GUARD.get(), "irons_spellbooks"),
     FAST_SUITE("fastsuite", "FastSuite", () -> spareWork(ArcadiaConfig.SPARE_WORK.fastSuiteSkipEmptyParallelLookup), "fastsuite"),
     PITY_LOOT("pityloot", "Simply Swords", () -> spareWork(ArcadiaConfig.SPARE_WORK.simplySwordsReusePityStack), "simplyswords"),
     STRUCTURES("structures", "Minecraft", () -> spareWork(ArcadiaConfig.SPARE_WORK.structureLookupUsesLoadedChunk)),

@@ -28,6 +28,7 @@ public final class ArcadiaConfig {
     public static final ModConfigSpec.BooleanValue COPYCATS_KEEP_MATERIALS_ON_REMOVE;
     public static final ModConfigSpec.BooleanValue CLIENT_BLOCK_ENTITY_THREAD_GUARD;
     public static final ModConfigSpec.BooleanValue MACAWS_GARAGE_DOOR_GUARD;
+    public static final ModConfigSpec.BooleanValue IRONS_SPELLS_BLANK_SCROLL_GUARD;
 
     public static final BotanyConfig BOTANY;
     public static final RefinedStorageConfig REFINED_STORAGE;
@@ -109,6 +110,13 @@ public final class ArcadiaConfig {
                         "refused no longer toggles its neighbours. Read from each side's own config. Without a refused",
                         "write nothing changes. Turns itself off, with a warning, on a Macaw's Doors build other than 1.1.5.")
                 .define("macawsGarageDoorGuard", true);
+        IRONS_SPELLS_BLANK_SCROLL_GUARD = BUILDER
+                .comment("Iron's Spells: an alchemist cauldron reads the spell of the scroll it melts without checking that there is",
+                        "one. A scroll without its spell_container component crashed the server with a NullPointerException, and",
+                        "again at each start while it stayed in the cauldron. Such a scroll gives common ink. Every other scroll",
+                        "gives the ink it always gave. Turns itself off, with a warning, on an Iron's Spells build whose code is",
+                        "not the one of 3.16.5.")
+                .define("ironsSpellsBlankScrollGuard", true);
         BUILDER.pop();
 
         BOTANY = new BotanyConfig(BUILDER);

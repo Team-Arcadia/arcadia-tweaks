@@ -15,6 +15,7 @@ Current version: **0.3.3** (see [CHANGELOG.md](CHANGELOG.md)).
 | `accessories` | Accessories | `contains` fast path and a lighter per-entity tick |
 | `copycats` | Create: Copycats+ | Client crash fix: a removed copycat no longer empties its materials while Sodium still meshes it |
 | `macawsdoors` | Macaw's Doors | Crash and freeze fixes for the garage door: refused writes in a Bobby cached chunk, closing above the void |
+| `ironsspells` | Iron's Spells 'n Spellbooks | Crash fix for the alchemist cauldron: a scroll without a spell gives common ink |
 | `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, vanilla structure lookups | Work repeated for nothing or done on the wrong thread, with the same results (dedicated server only) |
 | `[safety]` | Vanilla | Entity movement guard against runaway velocities that freeze the server, and a client guard that keeps the block entity maps of client chunks on the render thread |
 
@@ -194,6 +195,9 @@ Required jars (and the version each must match in `gradle.properties`):
 | `crabbersdelight-1.21.1-<ver>.jar`             | `crabbersdelight_version` |
 | `FarmersDelight-1.21.1-<ver>.jar` (dev runtime) | `farmersdelight_version` |
 | `mcw-doors-<ver>-mc1.21.1neoforge.jar`         | `mcwdoors_version`     |
+| `irons_spellbooks-1.21.1-<ver>.jar`           | `ironsspellbooks_version` |
+| `irons_lib-1.21.1-<ver>.jar` (dev runtime)     | `ironslib_version`     |
+| `player-animation-lib-forge-<ver>.jar` (dev runtime) | `playeranimator_version` |
 | `ImmersiveEngineering-1.21.1-<ver>.jar`        | `immersiveengineering_version` |
 | `ftb-quests-neoforge-<ver>.jar`                | `ftbquests_version`    |
 
@@ -218,7 +222,7 @@ Add `-PnoTargetMods` to start with ArcadiaTweaks alone, without any of the mods 
 ./gradlew runGameTestServer
 ```
 
-The suite is 121 JUnit tests and 87 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
+The suite is 124 JUnit tests and 90 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
 
 The GameTests cover the entity movement guard, the Waystones team visibility (with real FTB Teams parties) and the Runic Forge (a FakePlayer driving the real Simply Swords menu). Simply Swords needs SimplyTooltips, fzzy_config and Kotlin for Forge at runtime, hence the three dev runtime jars above.
 
@@ -534,6 +538,7 @@ gloamStainPurgeDeferredDiscard = true
 copycatsKeepMaterialsOnRemove = true
 clientBlockEntityThreadGuard = true
 macawsGarageDoorGuard = true
+ironsSpellsBlankScrollGuard = true
 ```
 
 | Setting | Best value | What it does |
@@ -544,6 +549,7 @@ macawsGarageDoorGuard = true
 | `copycatsKeepMaterialsOnRemove` | `true` | Copycats+: a removed multi-state copycat keeps its materials, so a Sodium mesh task still using it no longer crashes the client with a NullPointerException in `isCTEnabled`. |
 | `clientBlockEntityThreadGuard` | `true` | Client only, read from each player's own config file. A block entity read or write on a client chunk from another thread than the render thread no longer changes the chunk's maps under it (`ConcurrentModificationException` in `LevelChunk.updateBlockEntityTicker`, `ArrayIndexOutOfBoundsException` in `rehash`). The first five such calls are logged with a stack trace that names the calling mod. |
 | `macawsGarageDoorGuard` | `true` | Macaw's Doors 1.1.5, on both sides. A garage door whose write was refused (a Bobby cached chunk refuses them all) no longer toggles its neighbours, which overflowed the stack, and the fill below a closing door stops at the bottom of the world instead of running on for about four billion positions. Without either case nothing changes. Any other Macaw's Doors build keeps its own behaviour, with one warning. |
+| `ironsSpellsBlankScrollGuard` | `true` | Iron's Spells 3.16.5, on the server. A scroll without its `spell_container` component gives common ink in the alchemist cauldron, instead of a `NullPointerException` in `getInkFromScroll` that crashed the server, again at each start while the scroll stayed there. Every other scroll gives the same ink as before. Where the code of that method is different (Iron's Spells 4 checks the scroll itself), the guard stays out, with one warning. |
 
 Simply Swords reads a unique weapon without its `simplyswords:awakening` component as fully
 awakened (level 8): weapons from before the awakening system and every unique handed out as a
@@ -630,6 +636,7 @@ Version actuelle : **0.3.3** (voir [CHANGELOG.md](CHANGELOG.md)).
 | `accessories` | Accessories | Raccourci de `contains` et tick d'entité allégé |
 | `copycats` | Create: Copycats+ | Correctif de crash client : un copycat retiré ne vide plus ses matériaux pendant que Sodium construit encore son mesh |
 | `macawsdoors` | Macaw's Doors | Correctifs de crash et de gel de la porte de garage : écritures refusées dans un chunk en cache de Bobby, fermeture au-dessus du vide |
+| `ironsspells` | Iron's Spells 'n Spellbooks | Correctif de crash du chaudron d'alchimie : un parchemin sans sort donne une encre commune |
 | `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, recherches de structures vanilla | Travail répété pour rien ou fait sur le mauvais thread, avec les mêmes résultats (serveur dédié uniquement) |
 | `[safety]` | Vanilla | Garde-fou de mouvement des entités contre les vitesses incontrôlées qui figent le serveur, et garde client qui laisse les tables de block entities des chunks client au thread de rendu |
 
@@ -809,6 +816,9 @@ Jars requis (et la version à faire correspondre dans `gradle.properties`) :
 | `crabbersdelight-1.21.1-<ver>.jar`             | `crabbersdelight_version` |
 | `FarmersDelight-1.21.1-<ver>.jar` (exécution de dev) | `farmersdelight_version` |
 | `mcw-doors-<ver>-mc1.21.1neoforge.jar`         | `mcwdoors_version`     |
+| `irons_spellbooks-1.21.1-<ver>.jar`           | `ironsspellbooks_version` |
+| `irons_lib-1.21.1-<ver>.jar` (exécution de dev) | `ironslib_version`     |
+| `player-animation-lib-forge-<ver>.jar` (exécution de dev) | `playeranimator_version` |
 | `ImmersiveEngineering-1.21.1-<ver>.jar`        | `immersiveengineering_version` |
 | `ftb-quests-neoforge-<ver>.jar`                | `ftbquests_version`    |
 
@@ -833,7 +843,7 @@ Ajouter `-PnoTargetMods` pour démarrer avec ArcadiaTweaks seul, sans aucun des 
 ./gradlew runGameTestServer
 ```
 
-La suite compte 121 tests JUnit et 87 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
+La suite compte 124 tests JUnit et 90 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
 
 Les GameTests couvrent le garde-fou de mouvement des entités, la visibilité d'équipe de Waystones (avec de vraies parties FTB Teams) et la Runic Forge (un FakePlayer qui manipule le vrai menu de Simply Swords). Simply Swords a besoin de SimplyTooltips, fzzy_config et Kotlin for Forge à l'exécution, d'où les trois jars d'exécution de dev ci-dessus.
 
@@ -1152,6 +1162,7 @@ gloamStainPurgeDeferredDiscard = true
 copycatsKeepMaterialsOnRemove = true
 clientBlockEntityThreadGuard = true
 macawsGarageDoorGuard = true
+ironsSpellsBlankScrollGuard = true
 ```
 
 | Réglage | Meilleure valeur | Effet |
@@ -1162,6 +1173,7 @@ macawsGarageDoorGuard = true
 | `copycatsKeepMaterialsOnRemove` | `true` | Copycats+ : un copycat multi-état retiré garde ses matériaux ; une tâche de mesh Sodium qui l'utilise encore ne fait plus crasher le client (NullPointerException dans `isCTEnabled`). |
 | `clientBlockEntityThreadGuard` | `true` | Client uniquement, lu dans le fichier de config de chaque joueur. Une lecture ou écriture de block entity sur un chunk client depuis un autre thread que celui du rendu ne modifie plus les tables du chunk sous ses pieds (`ConcurrentModificationException` dans `LevelChunk.updateBlockEntityTicker`, `ArrayIndexOutOfBoundsException` dans `rehash`). Les cinq premiers appels de ce type sont journalisés avec une pile d'appels qui nomme le mod appelant. |
 | `macawsGarageDoorGuard` | `true` | Macaw's Doors 1.1.5, des deux côtés. Une porte de garage dont l'écriture est refusée (un chunk en cache de Bobby les refuse toutes) ne bascule plus ses voisines, ce qui faisait déborder la pile, et le remplissage sous une porte qui se ferme s'arrête en bas du monde au lieu de continuer sur environ quatre milliards de positions. Hors de ces deux cas, rien ne change. Toute autre version de Macaw's Doors garde son comportement, avec un avertissement. |
+| `ironsSpellsBlankScrollGuard` | `true` | Iron's Spells 3.16.5, côté serveur. Un parchemin sans son composant `spell_container` donne une encre commune dans le chaudron d'alchimie, au lieu d'une `NullPointerException` dans `getInkFromScroll` qui faisait planter le serveur, puis encore à chaque démarrage tant que le parchemin y restait. Tous les autres parchemins donnent la même encre qu'avant. Là où le code de cette méthode est différent (Iron's Spells 4 vérifie lui-même le parchemin), la garde reste de côté, avec un seul avertissement. |
 
 Simply Swords lit une arme unique sans son composant `simplyswords:awakening` comme entièrement
 éveillée (niveau 8) : les armes antérieures au système d'éveil et toutes les armes uniques

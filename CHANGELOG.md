@@ -8,6 +8,7 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ### Fixed
 
+- **Iron's Spells: a scroll without a spell no longer crashes the server** — melting one in an alchemist cauldron crashed the server, then again at each start. It now gives common ink; every other scroll gives the same ink as before. Server side only, players have nothing to update. Switch `[safety] ironsSpellsBlankScrollGuard`.
 - **No patch can stop a server or a client from starting** — the two guards on the game itself (entity moves, client chunks) were mandatory: a change in NeoForge or in another mod could refuse the start. They are checked like the others and left out when the code is different.
 - **A mod whose code changed is left alone as a whole** — part of a patch could still be applied. All of its Mixins are skipped together, with one warning instead of one per Mixin. A mod that is not installed is skipped without a word.
 
@@ -23,6 +24,7 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ### Correctifs
 
+- **Iron's Spells : un parchemin sans sort ne fait plus planter le serveur** — en fondre un dans un chaudron d'alchimie faisait planter le serveur, puis encore à chaque démarrage. Il donne maintenant une encre commune ; tous les autres parchemins donnent la même encre qu'avant. Côté serveur seulement, les joueurs n'ont rien à mettre à jour. Interrupteur `[safety] ironsSpellsBlankScrollGuard`.
 - **Aucun patch ne peut empêcher un serveur ou un client de démarrer** — les deux gardes posées sur le jeu lui-même (déplacements d'entités, chunks côté client) étaient obligatoires : un changement dans NeoForge ou dans un autre mod pouvait refuser le démarrage. Elles sont vérifiées comme les autres et laissées de côté quand le code est différent.
 - **Un mod dont le code a changé est laissé tranquille en entier** — une partie d'un patch pouvait encore s'appliquer. Tous ses Mixins sont écartés ensemble, avec un seul avertissement au lieu d'un par Mixin. Un mod absent est ignoré sans un mot.
 
