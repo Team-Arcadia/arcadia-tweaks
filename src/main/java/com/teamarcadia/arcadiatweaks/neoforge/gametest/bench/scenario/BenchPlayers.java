@@ -35,7 +35,7 @@ import java.util.UUID;
  *
  * @author vyrriox
  */
-final class BenchPlayers {
+public final class BenchPlayers {
 
     /** Common survival inventory content, none of it part of a CosmeticWeapons / CosmeticArmours chain. */
     private static final Item[] FILLER = {
@@ -52,7 +52,7 @@ final class BenchPlayers {
 
     private BenchPlayers() {}
 
-    static ServerPlayer create(ServerLevel level, String name, Vec3 pos) {
+    public static ServerPlayer create(ServerLevel level, String name, Vec3 pos) {
         final MinecraftServer server = level.getServer();
         final ServerPlayer player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), name),
                 ClientInformation.createDefault());
@@ -83,7 +83,7 @@ final class BenchPlayers {
         inventory.offhand.set(0, seed % 2 == 0 ? new ItemStack(Items.TORCH, 32) : new ItemStack(Items.SHIELD));
     }
 
-    static void remove(ServerPlayer player) {
+    public static void remove(ServerPlayer player) {
         player.getInventory().clearContent();
         player.getAdvancements().stopListening();
     }

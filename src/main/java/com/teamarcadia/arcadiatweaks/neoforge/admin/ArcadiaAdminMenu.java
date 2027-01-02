@@ -261,8 +261,11 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     Entry.bool("A2 trimmed entity tick", ArcadiaConfig.ACCESSORIES.tickAllocationTrimmed))));
         }
         if (ArcadiaPatchVariant.hasBotania()) {
-            result.add(new Section("Botania", "Repartiteurs de mana (Botania Revived)", ArcadiaConfig.MODULE_BOTANIA_ENABLED, ModulePatch.BOTANIA, List.of(
-                    Entry.bool("Reuse burst simulation", ArcadiaConfig.BOTANIA.reuseBurstSimulation))));
+            result.add(new Section("Botania", "Repartiteurs, tiare, Corporea et fleurs", ArcadiaConfig.MODULE_BOTANIA_ENABLED, null, List.of(
+                    Entry.bool("Reuse burst simulation", ArcadiaConfig.BOTANIA.reuseBurstSimulation, ModulePatch.BOTANIA),
+                    Entry.bool("Tiara search key", ArcadiaConfig.BOTANIA.reuseCurioKeys, ModulePatch.BOTANIA_TIARA),
+                    Entry.bool("Corporea repeated walks", ArcadiaConfig.BOTANIA.skipRepeatedCorporeaWalks, ModulePatch.BOTANIA_CORPOREA),
+                    Entry.bool("Flower useless scans", ArcadiaConfig.BOTANIA.skipUselessFlowerScans, ModulePatch.BOTANIA_FLOWERS))));
         }
         if (ArcadiaPatchVariant.hasSpareWork()) {
             result.add(new Section("Spare work", "Travail inutile evite, resultat identique", ArcadiaConfig.MODULE_SPARE_WORK_ENABLED, null, List.of(

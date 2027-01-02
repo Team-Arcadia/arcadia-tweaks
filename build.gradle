@@ -84,7 +84,7 @@ dependencies {
     compileOnly  files("libs/mcw-doors-${mcwdoors_version}-mc1.21.1neoforge.jar")
     // Iron's Spells: the blank scroll guard targets AlchemistCauldronTile.
     compileOnly  files("libs/irons_spellbooks-1.21.1-${ironsspellbooks_version}.jar")
-    // Botania: the mana spreader optimization targets ManaSpreaderBlockEntity and ManaBurstEntity.
+    // Botania: the optimizations target mana spreaders, the Curios search, Corporea sparks and some flowers.
     compileOnly  files("libs/Botania-Revived-1.21.1-${botania_version}-NeoForge.jar")
 
     runtimeOnly  files("libs/botanypots-neoforge-1.21.1-${botanypots_version}.jar")
@@ -574,7 +574,7 @@ side = "BOTH"
     if (variant.optionalDeps.contains('botania')) {
         optionalDependencyBlocks += """
 
-# Botania Revived is optional at load time. Its optimization only applies to the verified build.
+# Botania Revived is optional at load time. Its optimizations only apply to the verified build.
 [[dependencies.${mod_id}]]
 modId = "botania"
 type = "optional"

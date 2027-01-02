@@ -194,7 +194,7 @@ versionRange = "[0.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
-# Botania Revived is optional at load time. Its optimization only applies to the verified build.
+# Botania Revived is optional at load time. Its optimizations only apply to the verified build.
 [[dependencies.${mod_id}]]
 modId = "botania"
 type = "optional"

@@ -9,6 +9,9 @@ All notable changes to ArcadiaTweaks are documented here.
 ### Performance
 
 - **Botania: mana spreaders stop re-checking their aim for nothing** — every drop of mana received made a spreader fly a whole test burst again. It now keeps its answer while the lens, the aim, the path and the receiver are the same. 80 spreaders fed by 160 Endoflames: from 4.9 to 1.4 ms per tick, with the same mana at the same moment. Pinned to Botania Revived 3.0.11, server side only. Switch `[botania] reuse_burst_simulation`.
+- **Botania: looking for a Flügel Tiara costs next to nothing** — each player's Curios were searched every tick, and most of the time went into naming the item to look for. 100 players, 25 of them with a tiara: from 0.64-0.98 to about 0.25 ms per tick. Flight comes and goes on the same tick. Switch `[botania] reuse_curio_keys`.
+- **Botania: a big Corporea network no longer freezes the server when it loads** — every spark walked the whole network again. 400 sparks loading together: from 1.8 seconds to 9 ms, with the same network and the same requests. Switch `[botania] skip_repeated_corporea_walks`.
+- **Botania: Bubbell, Exoflame and Munchdew skip the empty space around them** — about 4 to 5 times less work per flower, same blocks in the same order, same mana. Switch `[botania] skip_useless_flower_scans`.
 
 ### Fixed
 
@@ -29,6 +32,9 @@ All notable changes to ArcadiaTweaks are documented here.
 ### Performances
 
 - **Botania : les répartiteurs de mana ne revérifient plus leur cible pour rien** — chaque goutte de mana reçue relançait une rafale d'essai complète. Le répartiteur garde maintenant sa réponse tant que la lentille, la visée, le trajet et le receveur sont les mêmes. 80 répartiteurs nourris par 160 Endoflammes : de 4,9 à 1,4 ms par tick, avec le même mana au même moment. Lié à Botania Revived 3.0.11, côté serveur seulement. Interrupteur `[botania] reuse_burst_simulation`.
+- **Botania : chercher une tiare de Flügel ne coûte presque plus rien** — les Curios de chaque joueur étaient fouillés à chaque tick, et presque tout le temps passait à nommer l'objet cherché. 100 joueurs, dont 25 avec une tiare : de 0,64-0,98 à environ 0,25 ms par tick. Le vol arrive et s'en va au même tick. Interrupteur `[botania] reuse_curio_keys`.
+- **Botania : un gros réseau Corporea ne fige plus le serveur quand il se charge** — chaque étincelle reparcourait tout le réseau. 400 étincelles chargées ensemble : de 1,8 seconde à 9 ms, avec le même réseau et les mêmes requêtes. Interrupteur `[botania] skip_repeated_corporea_walks`.
+- **Botania : Bubbell, Exoflamme et Munchdew sautent le vide autour d'elles** — environ 4 à 5 fois moins de travail par fleur, mêmes blocs dans le même ordre, même mana. Interrupteur `[botania] skip_useless_flower_scans`.
 
 ### Correctifs
 

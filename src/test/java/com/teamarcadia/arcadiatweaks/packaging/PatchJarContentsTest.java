@@ -49,6 +49,12 @@ final class PatchJarContentsTest {
             assertEntryPresent(jar, "arcadiatweaks.botania.mixins.json");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/ManaSpreaderSimulationMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/botania/BurstTrace.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/CurioSearchKeyMixin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/botania/CurioItemKeys.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/CorporeaNetworkWalkMixin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/botania/CorporeaWalks.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/botania/BubbellWaterScanMixin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/botania/FlowerScan.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/sparework/SpareWorkMixinPlugin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/ArcadiaTackleBoxSearch.class");
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/gametest/");

@@ -68,7 +68,7 @@ public final class ArcadiaConfig {
                         "with the same results (FastSuite, Simply Swords, Crabber's Delight, structure lookups).")
                 .define("sparework", true);
         MODULE_BOTANIA_ENABLED = BUILDER
-                .comment("Enable the Botania optimization module.")
+                .comment("Enable the Botania optimization module (mana spreaders, tiara, Corporea, flowers).")
                 .define("botania", true);
         BUILDER.pop();
 

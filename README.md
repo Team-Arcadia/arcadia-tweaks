@@ -16,7 +16,7 @@ Current version: **0.3.3** (see [CHANGELOG.md](CHANGELOG.md)).
 | `copycats` | Create: Copycats+ | Client crash fix: a removed copycat no longer empties its materials while Sodium still meshes it |
 | `macawsdoors` | Macaw's Doors | Crash and freeze fixes for the garage door: refused writes in a Bobby cached chunk, closing above the void |
 | `ironsspells` | Iron's Spells 'n Spellbooks | Crash fix for the alchemist cauldron: a scroll without a spell gives common ink |
-| `botania` | Botania Revived | A mana spreader no longer flies a whole test burst each time its mana changes |
+| `botania` | Botania Revived | Less repeated work for mana spreaders, the Flügel Tiara, Corporea networks that load, and three flowers |
 | `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, vanilla structure lookups | Work repeated for nothing or done on the wrong thread, with the same results (dedicated server only) |
 | `[safety]` | Vanilla | Entity movement guard against runaway velocities that freeze the server, and a client guard that keeps the block entity maps of client chunks on the render thread |
 
@@ -226,7 +226,7 @@ Add `-PnoTargetMods` to start with ArcadiaTweaks alone, without any of the mods 
 ./gradlew runGameTestServer
 ```
 
-The suite is 124 JUnit tests and 90 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
+The suite is 127 JUnit tests and 111 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
 
 The GameTests cover the entity movement guard, the Waystones team visibility (with real FTB Teams parties) and the Runic Forge (a FakePlayer driving the real Simply Swords menu). Simply Swords needs SimplyTooltips, fzzy_config and Kotlin for Forge at runtime, hence the three dev runtime jars above.
 
@@ -271,7 +271,7 @@ neighbour updates.
 | `modules.waystones` | `true` | Enable the Waystones team visibility fix when Waystones and FTB Teams are present. |
 | `modules.cosmetic` | `true` | Enable the CosmeticWeapons / CosmeticArmours presence gate when those mods are present. |
 | `modules.accessories` | `true` | Enable the Accessories fast paths when Accessories 1.1.0-beta.54 is present. |
-| `modules.botania` | `true` | Enable the mana spreader patch when Botania Revived 3.0.11 is present. |
+| `modules.botania` | `true` | Enable the Botania patches (mana spreaders, tiara, Corporea, flowers) when Botania Revived 3.0.11 is present. |
 | `modules.sparework` | `true` | Enable the spare work patches (FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, structure lookups). |
 
 ### BotanyPots
@@ -471,11 +471,17 @@ This module is an optimization, pinned to Botania Revived 3.0.11. Server side on
 ```toml
 [botania]
 reuse_burst_simulation = true
+reuse_curio_keys = true
+skip_repeated_corporea_walks = true
+skip_useless_flower_scans = true
 ```
 
 | Setting | Best value | What it does |
 |---------|------------|--------------|
 | `reuse_burst_simulation` | `true` | Keeps the block a mana spreader aims at while nothing but its mana changed, instead of flying a test burst again. |
+| `reuse_curio_keys` | `true` | Keeps the key Curios files an item under, instead of building it for each search. Each player's Curios are searched for a Flügel Tiara every tick. |
+| `skip_repeated_corporea_walks` | `true` | Lets a Corporea spark skip a walk of the network that its master did in the same tick, when nothing changed since. |
+| `skip_useless_flower_scans` | `true` | Lets Bubbell, Exoflame and Munchdew skip the chunk sections that hold nothing they look for. |
 
 Each time a spreader receives or spends mana, Botania flies an invisible burst to the end of its path to find
 the block it aims at. An Endoflame pours mana every other tick, so its spreader does this all the time. The
@@ -488,6 +494,23 @@ mode spreaders, and a path that crosses a fluid, a portal or a block entity. On 
 fed by 160 Endoflames, the server tick goes from 4.9 to 1.4 ms. The mana, the aim and the bursts are the
 same tick by tick in the GameTests. Other mods see fewer impact events for test bursts; real bursts
 still send theirs.
+
+The other three switches, on the bench:
+
+| Scene | Before | After |
+|-------|--------|-------|
+| 100 players, 25 with a Flügel Tiara, per tick | 0.64-0.98 ms | 0.23-0.26 ms |
+| First tick of a loaded room of 400 Corporea sparks | 1,768-1,907 ms | 8.4-9.2 ms |
+| One Bubbell at full reach, in water, per tick | 725 µs | 165-173 µs |
+| One Munchdew / one Exoflame, per tick | 95 / 52 µs | 17 / 12 µs |
+
+- **Tiara**: the search itself is the same one, in the same Curios cache, so flight is given and taken away on the
+  same tick, after a death, a change of dimension and a new login too. The keys are forgotten on a data reload.
+  Curios must be installed, and its own code recognized.
+- **Corporea**: any spark placed, removed, moved, recoloured, loaded or unloaded brings the full walk back at once.
+  A network with a spark from an addon always uses Botania's code.
+- **Flowers**: the flower's own code still decides and acts on each block. Only positions it would have ignored are
+  left out, and the chunks it reads are the same.
 
 ### Spare work
 
@@ -667,7 +690,7 @@ Version actuelle : **0.3.3** (voir [CHANGELOG.md](CHANGELOG.md)).
 | `copycats` | Create: Copycats+ | Correctif de crash client : un copycat retiré ne vide plus ses matériaux pendant que Sodium construit encore son mesh |
 | `macawsdoors` | Macaw's Doors | Correctifs de crash et de gel de la porte de garage : écritures refusées dans un chunk en cache de Bobby, fermeture au-dessus du vide |
 | `ironsspells` | Iron's Spells 'n Spellbooks | Correctif de crash du chaudron d'alchimie : un parchemin sans sort donne une encre commune |
-| `botania` | Botania Revived | Un répartiteur de mana ne relance plus une rafale d'essai complète à chaque changement de mana |
+| `botania` | Botania Revived | Moins de travail répété pour les répartiteurs de mana, la tiare de Flügel, les réseaux Corporea qui se chargent et trois fleurs |
 | `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, recherches de structures vanilla | Travail répété pour rien ou fait sur le mauvais thread, avec les mêmes résultats (serveur dédié uniquement) |
 | `[safety]` | Vanilla | Garde-fou de mouvement des entités contre les vitesses incontrôlées qui figent le serveur, et garde client qui laisse les tables de block entities des chunks client au thread de rendu |
 
@@ -877,7 +900,7 @@ Ajouter `-PnoTargetMods` pour démarrer avec ArcadiaTweaks seul, sans aucun des 
 ./gradlew runGameTestServer
 ```
 
-La suite compte 124 tests JUnit et 90 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
+La suite compte 127 tests JUnit et 111 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
 
 Les GameTests couvrent le garde-fou de mouvement des entités, la visibilité d'équipe de Waystones (avec de vraies parties FTB Teams) et la Runic Forge (un FakePlayer qui manipule le vrai menu de Simply Swords). Simply Swords a besoin de SimplyTooltips, fzzy_config et Kotlin for Forge à l'exécution, d'où les trois jars d'exécution de dev ci-dessus.
 
@@ -922,7 +945,7 @@ désactivée, car elle change les mises à jour de voisinage.
 | `modules.waystones` | `true` | Active le correctif de visibilité d'équipe des Waystones lorsque Waystones et FTB Teams sont présents. |
 | `modules.cosmetic` | `true` | Active le filtre de présence de CosmeticWeapons / CosmeticArmours lorsque ces mods sont présents. |
 | `modules.accessories` | `true` | Active les raccourcis d'Accessories lorsque Accessories 1.1.0-beta.54 est présent. |
-| `modules.botania` | `true` | Active le patch des répartiteurs de mana lorsque Botania Revived 3.0.11 est présent. |
+| `modules.botania` | `true` | Active les patchs de Botania (répartiteurs de mana, tiare, Corporea, fleurs) lorsque Botania Revived 3.0.11 est présent. |
 | `modules.sparework` | `true` | Active les patchs de travail inutile (FastSuite, Simply Swords, Crabber's Delight, recherches de structures). |
 
 ### BotanyPots
@@ -1124,11 +1147,17 @@ Ce module est une optimisation, liée à Botania Revived 3.0.11. Côté serveur 
 ```toml
 [botania]
 reuse_burst_simulation = true
+reuse_curio_keys = true
+skip_repeated_corporea_walks = true
+skip_useless_flower_scans = true
 ```
 
 | Réglage | Meilleure valeur | Effet |
 |---------|------------------|-------|
 | `reuse_burst_simulation` | `true` | Garde le bloc visé par un répartiteur de mana tant que seul son mana a changé, au lieu de relancer une rafale d'essai. |
+| `reuse_curio_keys` | `true` | Garde la clé sous laquelle Curios range un objet, au lieu de la refaire à chaque recherche. Les Curios de chaque joueur sont fouillés à chaque tick pour trouver une tiare de Flügel. |
+| `skip_repeated_corporea_walks` | `true` | Une étincelle Corporea saute un parcours du réseau que son maître a fait dans le même tick, quand rien n'a changé depuis. |
+| `skip_useless_flower_scans` | `true` | Bubbell, Exoflamme et Munchdew sautent les sections de chunk qui ne contiennent rien de ce qu'elles cherchent. |
 
 Chaque fois qu'un répartiteur reçoit ou dépense du mana, Botania fait voler une rafale invisible jusqu'au bout
 de son trajet pour trouver le bloc visé. Une Endoflamme verse du mana un tick sur deux, donc son répartiteur
@@ -1142,6 +1171,23 @@ un répartiteur en mode créatif, et un trajet qui traverse un fluide, un portai
 avec 80 répartiteurs nourris par 160 Endoflammes, le tick du serveur passe de 4,9 à 1,4 ms. Le mana, la
 visée et les rafales sont les mêmes tick par tick dans les GameTests. Les autres mods voient moins
 d'événements d'impact pour les rafales d'essai ; les vraies rafales envoient toujours les leurs.
+
+Les trois autres interrupteurs, au banc :
+
+| Scène | Avant | Après |
+|-------|-------|-------|
+| 100 joueurs, dont 25 avec une tiare de Flügel, par tick | 0,64-0,98 ms | 0,23-0,26 ms |
+| Premier tick d'une salle chargée de 400 étincelles Corporea | 1 768-1 907 ms | 8,4-9,2 ms |
+| Une Bubbell à pleine portée, dans l'eau, par tick | 725 µs | 165-173 µs |
+| Une Munchdew / une Exoflamme, par tick | 95 / 52 µs | 17 / 12 µs |
+
+- **Tiare** : la recherche est la même, dans le même cache de Curios, donc le vol est donné et retiré au même tick,
+  aussi après une mort, un changement de dimension et une reconnexion. Les clés sont oubliées au rechargement des
+  données. Curios doit être installé, et son code reconnu.
+- **Corporea** : une étincelle posée, retirée, déplacée, recolorée, chargée ou déchargée ramène aussitôt le parcours
+  complet. Un réseau avec une étincelle d'un addon garde toujours le code de Botania.
+- **Fleurs** : le code de la fleur décide et agit toujours sur chaque bloc. Seules les positions qu'elle aurait
+  ignorées sont laissées de côté, et les chunks qu'elle lit sont les mêmes.
 
 ### Travail inutile
 

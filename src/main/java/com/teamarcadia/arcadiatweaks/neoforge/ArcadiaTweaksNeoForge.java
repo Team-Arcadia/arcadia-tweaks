@@ -11,6 +11,7 @@ import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -31,6 +32,7 @@ public final class ArcadiaTweaksNeoForge {
         modBus.addListener(this::onCommonSetup);
         registerGameTestsIfPresent(modBus);
         NeoForge.EVENT_BUS.addListener(this::onServerStarting);
+        NeoForge.EVENT_BUS.addListener(this::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(this::onServerStopped);
         NeoForge.EVENT_BUS.addListener(ArcadiaAdminCommand::register);
 
@@ -78,6 +80,13 @@ public final class ArcadiaTweaksNeoForge {
         ModuleRegistry.onServerStarting();
         if (FMLEnvironment.dist.isDedicatedServer()) {
             ModuleRegistry.logStates();
+        }
+    }
+
+    private void onDatapackSync(OnDatapackSyncEvent event) {
+        // With a player, it is only someone joining.
+        if (event.getPlayer() == null) {
+            ModuleRegistry.onDataReloaded();
         }
     }
 
