@@ -1,8 +1,6 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.botania;
 
 import com.teamarcadia.arcadiatweaks.neoforge.botania.BotaniaPins;
-import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinTargetInspector;
-import com.teamarcadia.arcadiatweaks.neoforge.sparework.SpareWorkPins;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,10 +20,6 @@ final class BotaniaPinsTest {
 
     @Test
     void pinnedFingerprintsMatchTheProductionJar() {
-        for (SpareWorkPins.Pin pin : BotaniaPins.BURST_SIMULATION) {
-            System.out.println(pin.describe() + " = "
-                    + ArcadiaMixinTargetInspector.methodFingerprint(pin.className(), pin.method(), pin.descriptor()));
-        }
         assertEquals(List.of(), BotaniaPins.mismatches());
     }
 
