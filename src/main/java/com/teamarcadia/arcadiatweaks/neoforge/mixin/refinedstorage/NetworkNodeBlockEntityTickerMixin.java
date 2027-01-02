@@ -6,6 +6,7 @@ import com.refinedmods.refinedstorage.common.detector.DetectorBlockEntity;
 import com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity;
 import com.refinedmods.refinedstorage.common.support.network.NetworkNodeBlockEntityTicker;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaActivenessDebounce;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaRefinedStorageNodeState;
 import com.teamarcadia.arcadiatweaks.neoforge.support.ArcadiaIntervalGate;
@@ -89,7 +90,7 @@ public abstract class NetworkNodeBlockEntityTickerMixin {
         if (blockEntity instanceof DetectorBlockEntity) {
             return 1;
         }
-        if (!ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get()
+        if (!ModulePatch.REFINED_STORAGE.enabled()
                 || !ArcadiaConfig.REFINED_STORAGE.activenessCheckCoalescing.get()) {
             return 1;
         }

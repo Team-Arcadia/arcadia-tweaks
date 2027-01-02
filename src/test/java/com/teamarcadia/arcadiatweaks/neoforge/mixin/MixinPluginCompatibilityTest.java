@@ -1,7 +1,6 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin;
 
-import com.teamarcadia.arcadiatweaks.neoforge.botany.BotanyMixinCompatibility;
-import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.CosmeticGate;
+import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.CosmeticMixinAudit;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.accessories.AccessoriesMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.botany.BotanyMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.copycats.CopycatsMixinPlugin;
@@ -10,7 +9,6 @@ import com.teamarcadia.arcadiatweaks.neoforge.mixin.mekanism.MekanismMixinPlugin
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.RefinedStorageMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.simplyswords.SimplySwordsMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.waystones.WaystonesMixinPlugin;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassWriter;
@@ -34,11 +32,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class MixinPluginCompatibilityTest {
 
-    @AfterEach
-    void resetBotanyCompatibilityFlag() {
-        BotanyMixinCompatibility.setTickPotCoalescingCompatible(true);
-    }
-
     @Test
     void botanyPluginAcceptsBundledRuntimeTargets() {
         final BotanyMixinPlugin plugin = new BotanyMixinPlugin();
@@ -51,7 +44,23 @@ final class MixinPluginCompatibilityTest {
                 "net.darkhax.botanypots.common.impl.block.entity.BotanyPotBlockEntity",
                 "com.teamarcadia.arcadiatweaks.neoforge.mixin.botany.BotanyPotBlockEntityMixin"
         ));
-        assertTrue(BotanyMixinCompatibility.isTickPotCoalescingCompatible());
+    }
+
+    @Test
+    void guardPluginAcceptsTheGameAndLeavesOutOnlyTheGuardWhoseTargetChanged() throws IOException {
+        final String entity = "net.minecraft.world.entity.Entity";
+        final String chunk = "net.minecraft.world.level.chunk.LevelChunk";
+        final String moveGuard = "com.teamarcadia.arcadiatweaks.neoforge.mixin.EntityMoveGuardMixin";
+        final String chunkGuard = "com.teamarcadia.arcadiatweaks.neoforge.mixin.client.LevelChunkThreadGuardMixin";
+        assertTrue(new GuardMixinPlugin().shouldApplyMixin(entity, moveGuard));
+        assertTrue(new GuardMixinPlugin().shouldApplyMixin(chunk, chunkGuard));
+        assertFalse(new GuardMixinPlugin().shouldApplyMixin(entity, "com.teamarcadia.arcadiatweaks.neoforge.mixin.UnlistedMixin"));
+
+        withPatchedClass(entity, patchClass(entity, node -> node.methods.removeIf(method -> method.name.equals("move"))), () -> {
+            final GuardMixinPlugin plugin = new GuardMixinPlugin();
+            assertFalse(plugin.shouldApplyMixin(entity, moveGuard));
+            assertTrue(plugin.shouldApplyMixin(chunk, chunkGuard));
+        });
     }
 
     @Test
@@ -60,10 +69,6 @@ final class MixinPluginCompatibilityTest {
 
         assertTrue(plugin.shouldApplyMixin(
                 "com.copycatsplus.copycats.foundation.copycat.multistate.MultiStateCopycatBlockEntity",
-                "com.teamarcadia.arcadiatweaks.neoforge.mixin.copycats.MultiStateCopycatKeepMaterialsMixin"
-        ));
-        assertFalse(plugin.shouldApplyMixin(
-                "missing.copycats.MultiStateCopycatBlockEntity",
                 "com.teamarcadia.arcadiatweaks.neoforge.mixin.copycats.MultiStateCopycatKeepMaterialsMixin"
         ));
     }
@@ -108,10 +113,6 @@ final class MixinPluginCompatibilityTest {
                 "com.refinedmods.refinedstorage.api.autocrafting.calculation.CraftingState",
                 "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.CraftingStateLiveViewMixin"
         ));
-        assertFalse(plugin.shouldApplyMixin(
-                "missing.refinedstorage.CraftingState",
-                "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.CraftingStateLiveViewMixin"
-        ));
         for (String[] backoff : new String[][] {
                 {"com.refinedmods.refinedstorage.api.network.impl.node.importer.ImporterNetworkNode", "ImporterIdleBackoffMixin"},
                 {"com.refinedmods.refinedstorage.api.network.impl.node.exporter.ExporterNetworkNode", "ExporterIdleBackoffMixin"},
@@ -121,25 +122,37 @@ final class MixinPluginCompatibilityTest {
             assertTrue(plugin.shouldApplyMixin(backoff[0],
                     "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage." + backoff[1]), backoff[1]);
         }
-        assertFalse(plugin.shouldApplyMixin(
-                "missing.refinedstorage.ImporterNetworkNode",
-                "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.ImporterIdleBackoffMixin"
-        ));
     }
 
     @Test
-    void refinedStorageDebugLogMixinsSkipChangedTargets() {
-        final RefinedStorageMixinPlugin plugin = new RefinedStorageMixinPlugin();
+    void refinedStoragePluginLeavesEverythingOutWhenOneTargetChanged() throws IOException {
+        final String changed = "com.refinedmods.refinedstorage.common.storage.externalstorage.AbstractExternalStorageBlockEntity";
+        final byte[] bytes = patchClass(changed, node -> node.methods.removeIf(method -> method.name.equals("doWork")));
+        withPatchedClass(changed, bytes, () -> {
+            final RefinedStorageMixinPlugin plugin = new RefinedStorageMixinPlugin();
+            assertFalse(plugin.shouldApplyMixin(changed,
+                    "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.ExternalStorageDebugLogMixin"));
+            assertFalse(plugin.shouldApplyMixin("com.refinedmods.refinedstorage.api.core.component.ComponentMap",
+                    "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.ComponentMapMixin"), "an unchanged target of the same mod");
+        });
+    }
 
-        // A class whose doWork has no matching Logger.debug call.
-        assertFalse(plugin.shouldApplyMixin(
-                "com.refinedmods.refinedstorage.common.support.network.AbstractBaseNetworkNodeContainerBlockEntity",
-                "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.ExternalStorageDebugLogMixin"
-        ));
-        assertFalse(plugin.shouldApplyMixin(
-                "missing.refinedstorage.ComponentMap",
-                "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.ComponentMapMixin"
-        ));
+    @Test
+    void refinedStoragePluginLeavesOutOnlyTheSkippedCopyWhenTheGameSavesDifferently() throws IOException {
+        final String savedData = "net.minecraft.world.level.saveddata.SavedData";
+        final String skipCopy = "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.SavedDataSkipCopyMixin";
+        assertTrue(new RefinedStorageMixinPlugin().shouldApplyMixin(savedData, skipCopy));
+
+        final byte[] bytes = patchClass(savedData, node -> {
+            final MethodNode save = method(node, "save", "(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V");
+            save.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, "java/lang/Thread", "onSpinWait", "()V"));
+        });
+        withPatchedClass(savedData, bytes, () -> {
+            final RefinedStorageMixinPlugin plugin = new RefinedStorageMixinPlugin();
+            assertFalse(plugin.shouldApplyMixin(savedData, skipCopy));
+            assertTrue(plugin.shouldApplyMixin("com.refinedmods.refinedstorage.common.storage.StorageRepositoryImpl",
+                    "com.teamarcadia.arcadiatweaks.neoforge.mixin.refinedstorage.StorageRepositoryImplMixin"), "the disk save cache");
+        });
     }
 
     @Test
@@ -210,10 +223,6 @@ final class MixinPluginCompatibilityTest {
                 "net.sweenus.simplyswords.screen.RunicForgeScreenHandler$TabletSlot",
                 "com.teamarcadia.arcadiatweaks.neoforge.mixin.simplyswords.RunicForgeTabletSlotMixin"
         ));
-        assertFalse(new CosmeticMixinPlugin().shouldApplyMixin(
-                "cosmeticweaponsmod.procedures.MissingWeaponAdvProdProcedure",
-                COSMETIC_WEAPONS_MIXIN
-        ));
     }
 
     private static final String COSMETIC_WEAPONS_MIXIN = "com.teamarcadia.arcadiatweaks.neoforge.mixin.cosmetic.CosmeticWeaponsProcedureMixin";
@@ -224,8 +233,8 @@ final class MixinPluginCompatibilityTest {
     void cosmeticPluginAcceptsAllSeventeenBundledProcedures() {
         final CosmeticMixinPlugin plugin = new CosmeticMixinPlugin();
         assertNull(CosmeticMixinPlugin.environmentProblem(), "Curios and Accessories hooks should match the bundled jars");
-        assertEquals(17, CosmeticGate.GATED_PROCEDURES.size());
-        for (String procedure : CosmeticGate.GATED_PROCEDURES) {
+        assertEquals(17, CosmeticMixinAudit.GATED_PROCEDURES.size());
+        for (String procedure : CosmeticMixinAudit.GATED_PROCEDURES) {
             final String mixin = procedure.startsWith("cosmeticweaponsmod.") ? COSMETIC_WEAPONS_MIXIN : COSMETIC_ARMOURS_MIXIN;
             assertTrue(plugin.shouldApplyMixin(procedure, mixin), procedure + " should match the presence gate template");
         }

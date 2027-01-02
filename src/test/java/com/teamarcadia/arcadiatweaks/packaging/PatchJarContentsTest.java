@@ -99,6 +99,9 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/GuardMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/common/module/ModulePatch.class");
         }
         try (JarFile jar = openVariant("refinedstorage")) {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/gametest/");
@@ -117,6 +120,9 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/GuardMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/common/module/ModulePatch.class");
         }
         try (JarFile jar = openVariant("mekanism")) {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/gametest/");
@@ -136,6 +142,9 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/GuardMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/common/module/ModulePatch.class");
         }
         try (JarFile jar = openVariant("waystones")) {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/gametest/");
@@ -155,6 +164,9 @@ final class PatchJarContentsTest {
             assertNoEntryStartsWith(jar, "com/teamarcadia/arcadiatweaks/neoforge/sparework/");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/client/LevelChunkThreadGuardMixin.class");
             assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinTargetInspector.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/ArcadiaMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/neoforge/mixin/GuardMixinPlugin.class");
+            assertEntryPresent(jar, "com/teamarcadia/arcadiatweaks/common/module/ModulePatch.class");
         }
     }
 

@@ -2,6 +2,8 @@ package com.teamarcadia.arcadiatweaks.neoforge.admin;
 
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaPatchVariant;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+import com.teamarcadia.arcadiatweaks.common.module.PatchState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -211,7 +213,7 @@ public final class ArcadiaAdminMenu extends ChestMenu {
     private static List<Section> createSections() {
         final List<Section> result = new ArrayList<>();
         if (ArcadiaPatchVariant.hasBotany()) {
-            result.add(new Section("BotanyPots", "Patchs BotanyPots", ArcadiaConfig.MODULE_BOTANY_ENABLED, List.of(
+            result.add(new Section("BotanyPots", "Patchs BotanyPots", ArcadiaConfig.MODULE_BOTANY_ENABLED, ModulePatch.BOTANY, List.of(
                     Entry.bool("S1 matches cache", ArcadiaConfig.BOTANY.s1MatchesCache),
                     Entry.bool("S2 tick coalescing", ArcadiaConfig.BOTANY.s2TickCoalescing),
                     Entry.integer("S2 coalesce N", ArcadiaConfig.BOTANY.s2CoalesceN, 1),
@@ -222,23 +224,23 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     Entry.bool("A2 light flags", ArcadiaConfig.BOTANY.a2LightFlagDowngrade))));
         }
         if (ArcadiaPatchVariant.hasRefinedStorage()) {
-            result.add(new Section("Refined Storage", "Patchs Refined Storage 2", ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED, List.of(
+            result.add(new Section("Refined Storage", "Patchs Refined Storage 2", ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED, ModulePatch.REFINED_STORAGE, List.of(
                     Entry.bool("S1 activeness coalescing", ArcadiaConfig.REFINED_STORAGE.activenessCheckCoalescing),
                     Entry.integer("S1 interval ticks", ArcadiaConfig.REFINED_STORAGE.activenessCheckInterval, 1),
                     Entry.bool("S2 single component lookup", ArcadiaConfig.REFINED_STORAGE.singleComponentLookup),
                     Entry.bool("S3 disk save cache", ArcadiaConfig.REFINED_STORAGE.storageSaveCache),
                     Entry.integer("S3 verify every N saves", ArcadiaConfig.REFINED_STORAGE.storageSaveCacheVerifyInterval, 5),
-                    Entry.bool("S5 no copy at save", ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy),
+                    Entry.bool("S5 no copy at save", ArcadiaConfig.REFINED_STORAGE.storageSaveSkipCopy, ModulePatch.REFINED_STORAGE_SKIP_COPY),
                     Entry.bool("S4 quiet debug logs", ArcadiaConfig.REFINED_STORAGE.quietHotDebugLogs),
                     Entry.bool("A1 autocrafting live view", ArcadiaConfig.REFINED_STORAGE.autocraftingLiveView))));
-            result.add(new Section("Refined Storage IO", "Importers, exporters et machines inactifs", (ModConfigSpec.BooleanValue) null, List.of(
+            result.add(new Section("Refined Storage IO", "Importers, exporters et machines inactifs", null, null, List.of(
                     Entry.bool("B1 idle importer backoff", ArcadiaConfig.REFINED_STORAGE.importerIdleBackoff),
                     Entry.bool("B2 idle exporter backoff", ArcadiaConfig.REFINED_STORAGE.exporterIdleBackoff),
                     Entry.bool("B3 refusing machine backoff", ArcadiaConfig.REFINED_STORAGE.autocraftingSinkBackoff),
                     Entry.integer("B max ticks between tries", ArcadiaConfig.REFINED_STORAGE.idleBackoffMaxTicks, 2))));
         }
         if (ArcadiaPatchVariant.hasMekanism()) {
-            result.add(new Section("Mekanism", "Patchs cables et reseaux Mekanism", ArcadiaConfig.MODULE_MEKANISM_ENABLED, List.of(
+            result.add(new Section("Mekanism", "Patchs cables et reseaux Mekanism", ArcadiaConfig.MODULE_MEKANISM_ENABLED, ModulePatch.MEKANISM, List.of(
                     Entry.bool("M1 pull backoff", ArcadiaConfig.MEKANISM.transmitterPullBackoff),
                     Entry.integer("M1 max ticks", ArcadiaConfig.MEKANISM.transmitterPullBackoffMaxTicks, 1),
                     Entry.bool("M2 emit backoff", ArcadiaConfig.MEKANISM.networkEmitBackoff),
@@ -247,35 +249,35 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     Entry.integer("M3 max ticks", ArcadiaConfig.MEKANISM.logisticalTransporterIdleBackoffMaxTicks, 1))));
         }
         if (ArcadiaPatchVariant.hasWaystones()) {
-            result.add(new Section("Waystones", "Visibilite team via FTB Teams", ArcadiaConfig.MODULE_WAYSTONES_ENABLED, List.of(
+            result.add(new Section("Waystones", "Visibilite team via FTB Teams", ArcadiaConfig.MODULE_WAYSTONES_ENABLED, ModulePatch.WAYSTONES, List.of(
                     Entry.bool("W1 team via FTB Teams", ArcadiaConfig.WAYSTONES.ftbTeamsTeamVisibility))));
         }
         if (ArcadiaPatchVariant.hasCosmetic()) {
-            result.add(new Section("CosmeticWeapons", "CosmeticWeapons et CosmeticArmours", ArcadiaConfig.MODULE_COSMETIC_ENABLED, List.of(
+            result.add(new Section("CosmeticWeapons", "CosmeticWeapons et CosmeticArmours", ArcadiaConfig.MODULE_COSMETIC_ENABLED, ModulePatch.COSMETIC, List.of(
                     Entry.bool("C1 item presence gate", ArcadiaConfig.COSMETIC.containsPresenceGate))));
         }
         if (ArcadiaPatchVariant.hasAccessories()) {
-            result.add(new Section("Accessories", "Patchs Accessories (wisp-forest)", ArcadiaConfig.MODULE_ACCESSORIES_ENABLED, List.of(
+            result.add(new Section("Accessories", "Patchs Accessories (wisp-forest)", ArcadiaConfig.MODULE_ACCESSORIES_ENABLED, ModulePatch.ACCESSORIES, List.of(
                     Entry.bool("A1 contains fast path", ArcadiaConfig.ACCESSORIES.containsFastPath),
                     Entry.bool("A2 trimmed entity tick", ArcadiaConfig.ACCESSORIES.tickAllocationTrimmed))));
         }
         if (ArcadiaPatchVariant.hasSpareWork()) {
-            result.add(new Section("Spare work", "Travail inutile evite, resultat identique", ArcadiaConfig.MODULE_SPARE_WORK_ENABLED, List.of(
-                    Entry.bool("FastSuite empty lookup", ArcadiaConfig.SPARE_WORK.fastSuiteSkipEmptyParallelLookup),
-                    Entry.bool("Simply Swords pity stack", ArcadiaConfig.SPARE_WORK.simplySwordsReusePityStack),
-                    Entry.bool("Structure lookup chunk", ArcadiaConfig.SPARE_WORK.structureLookupUsesLoadedChunk),
-                    Entry.bool("Crabber's tackle box search", ArcadiaConfig.SPARE_WORK.crabbersDelightSkipEmptyTackleBoxSearch),
-                    Entry.bool("IE background vein save", ArcadiaConfig.SPARE_WORK.immersiveEngineeringBackgroundVeinSave),
-                    Entry.bool("IE vein index", ArcadiaConfig.SPARE_WORK.immersiveEngineeringVeinIndex),
-                    Entry.bool("FTB Quests background save", ArcadiaConfig.SPARE_WORK.ftbQuestsBackgroundProgressSave))));
+            result.add(new Section("Spare work", "Travail inutile evite, resultat identique", ArcadiaConfig.MODULE_SPARE_WORK_ENABLED, null, List.of(
+                    Entry.bool("FastSuite empty lookup", ArcadiaConfig.SPARE_WORK.fastSuiteSkipEmptyParallelLookup, ModulePatch.FAST_SUITE),
+                    Entry.bool("Simply Swords pity stack", ArcadiaConfig.SPARE_WORK.simplySwordsReusePityStack, ModulePatch.PITY_LOOT),
+                    Entry.bool("Structure lookup chunk", ArcadiaConfig.SPARE_WORK.structureLookupUsesLoadedChunk, ModulePatch.STRUCTURES),
+                    Entry.bool("Crabber's tackle box search", ArcadiaConfig.SPARE_WORK.crabbersDelightSkipEmptyTackleBoxSearch, ModulePatch.CRABBERS_DELIGHT),
+                    Entry.bool("IE background vein save", ArcadiaConfig.SPARE_WORK.immersiveEngineeringBackgroundVeinSave, ModulePatch.IMMERSIVE_ENGINEERING),
+                    Entry.bool("IE vein index", ArcadiaConfig.SPARE_WORK.immersiveEngineeringVeinIndex, ModulePatch.IMMERSIVE_ENGINEERING),
+                    Entry.bool("FTB Quests background save", ArcadiaConfig.SPARE_WORK.ftbQuestsBackgroundProgressSave, ModulePatch.FTB_QUESTS))));
         }
-        result.add(new Section("Safety guards", "Gardes-fous du serveur", (ModConfigSpec.BooleanValue) null, List.of(
-                Entry.bool("Entity move guard", ArcadiaConfig.ENTITY_MOVE_GUARD_ENABLED),
+        result.add(new Section("Safety guards", "Gardes-fous du serveur", null, null, List.of(
+                Entry.bool("Entity move guard", ArcadiaConfig.ENTITY_MOVE_GUARD_ENABLED, ModulePatch.ENTITY_MOVE_GUARD),
                 Entry.decimal("Move guard limit", ArcadiaConfig.ENTITY_MOVE_GUARD_LIMIT, 10.0),
-                Entry.bool("Runic Forge level lock", ArcadiaConfig.RUNIC_FORGE_LOCK_ENABLED),
-                Entry.bool("Gloam stain purge fix", ArcadiaConfig.GLOAM_PURGE_DEFERRED_DISCARD),
-                Entry.bool("Copycats+ keep materials", ArcadiaConfig.COPYCATS_KEEP_MATERIALS_ON_REMOVE),
-                Entry.bool("Macaw's garage door guard", ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD))));
+                Entry.bool("Runic Forge level lock", ArcadiaConfig.RUNIC_FORGE_LOCK_ENABLED, ModulePatch.RUNIC_FORGE),
+                Entry.bool("Gloam stain purge fix", ArcadiaConfig.GLOAM_PURGE_DEFERRED_DISCARD, ModulePatch.GLOAM_PURGE),
+                Entry.bool("Copycats+ keep materials", ArcadiaConfig.COPYCATS_KEEP_MATERIALS_ON_REMOVE, ModulePatch.COPYCATS),
+                Entry.bool("Macaw's garage door guard", ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD, ModulePatch.MACAWS_DOORS))));
         return result;
     }
 
@@ -292,8 +294,8 @@ public final class ArcadiaAdminMenu extends ChestMenu {
     /** One menu row: a module switch (or a plain header) and up to eight settings. */
     private record Section(String name, String description, Entry toggle, List<Entry> settings) {
 
-        Section(String name, String description, ModConfigSpec.BooleanValue moduleSwitch, List<Entry> settings) {
-            this(name, description, moduleSwitch == null ? null : Entry.module(name, description, moduleSwitch), settings);
+        Section(String name, String description, ModConfigSpec.BooleanValue moduleSwitch, ModulePatch patch, List<Entry> settings) {
+            this(name, description, moduleSwitch == null ? null : Entry.module(name, description, moduleSwitch, patch), settings);
         }
     }
 
@@ -306,9 +308,11 @@ public final class ArcadiaAdminMenu extends ChestMenu {
         private final ModConfigSpec.IntValue intValue;
         private final ModConfigSpec.DoubleValue doubleValue;
         private final double step;
+        /** The patch this switch controls, null for a value or for a switch over several patches. */
+        private final ModulePatch patch;
 
         private Entry(int slot, Kind kind, String label, String description, ModConfigSpec.BooleanValue boolValue,
-                      ModConfigSpec.IntValue intValue, ModConfigSpec.DoubleValue doubleValue, double step) {
+                      ModConfigSpec.IntValue intValue, ModConfigSpec.DoubleValue doubleValue, double step, ModulePatch patch) {
             this.slot = slot;
             this.kind = kind;
             this.label = label;
@@ -317,30 +321,35 @@ public final class ArcadiaAdminMenu extends ChestMenu {
             this.intValue = intValue;
             this.doubleValue = doubleValue;
             this.step = step;
+            this.patch = patch;
         }
 
         static Entry header(int slot, String label, String description) {
-            return new Entry(slot, Kind.HEADER, label, description, null, null, null, 0);
+            return new Entry(slot, Kind.HEADER, label, description, null, null, null, 0, null);
         }
 
-        static Entry module(String label, String description, ModConfigSpec.BooleanValue value) {
-            return new Entry(-1, Kind.MODULE, label, description, value, null, null, 0);
+        static Entry module(String label, String description, ModConfigSpec.BooleanValue value, ModulePatch patch) {
+            return new Entry(-1, Kind.MODULE, label, description, value, null, null, 0, patch);
         }
 
         static Entry bool(String label, ModConfigSpec.BooleanValue value) {
-            return new Entry(-1, Kind.BOOLEAN, label, "Clic: ON/OFF", value, null, null, 0);
+            return bool(label, value, null);
+        }
+
+        static Entry bool(String label, ModConfigSpec.BooleanValue value, ModulePatch patch) {
+            return new Entry(-1, Kind.BOOLEAN, label, "Clic: ON/OFF", value, null, null, 0, patch);
         }
 
         static Entry integer(String label, ModConfigSpec.IntValue value, int step) {
-            return new Entry(-1, Kind.INTEGER, label, "Gauche: +, Droite: -, Shift: defaut", null, value, null, step);
+            return new Entry(-1, Kind.INTEGER, label, "Gauche: +, Droite: -, Shift: defaut", null, value, null, step, null);
         }
 
         static Entry decimal(String label, ModConfigSpec.DoubleValue value, double step) {
-            return new Entry(-1, Kind.DECIMAL, label, "Gauche: +, Droite: -, Shift: defaut", null, null, value, step);
+            return new Entry(-1, Kind.DECIMAL, label, "Gauche: +, Droite: -, Shift: defaut", null, null, value, step, null);
         }
 
         Entry at(int newSlot) {
-            return new Entry(newSlot, kind, label, description, boolValue, intValue, doubleValue, step);
+            return new Entry(newSlot, kind, label, description, boolValue, intValue, doubleValue, step, patch);
         }
 
         void resetToDefault() {
@@ -397,19 +406,29 @@ public final class ArcadiaAdminMenu extends ChestMenu {
                     final boolean on = boolValue.get();
                     yield named(on ? Items.ENCHANTED_BOOK : Items.BOOK, label + ": " + (on ? "ON" : "OFF"),
                             on ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY,
-                            List.of(description, "Clic: active/desactive tout le module"));
+                            withState(description, "Clic: active/desactive tout le module"));
                 }
                 case BOOLEAN -> {
                     final boolean on = boolValue.get();
                     yield named(on ? Items.LIME_DYE : Items.GRAY_DYE, label + ": " + (on ? "ON" : "OFF"),
                             on ? ChatFormatting.GREEN : ChatFormatting.RED,
-                            List.of(description, "Defaut: " + (boolValue.getDefault() ? "ON" : "OFF")));
+                            withState(description, "Defaut: " + (boolValue.getDefault() ? "ON" : "OFF")));
                 }
                 case INTEGER -> named(Items.REPEATER, label + ": " + intValue.get(), ChatFormatting.AQUA,
                         List.of(description, "Defaut: " + intValue.getDefault()));
                 case DECIMAL -> named(Items.COMPARATOR, label + ": " + doubleValue.get(), ChatFormatting.AQUA,
                         List.of(description, "Defaut: " + doubleValue.getDefault()));
             };
+        }
+
+        private List<String> withState(String... lore) {
+            final List<String> lines = new ArrayList<>(List.of(lore));
+            if (patch != null) {
+                // Two switches can share a patch: the one that is off is not "active" because of the other.
+                final PatchState state = patch.state() == PatchState.ACTIVE && !boolValue.get() ? PatchState.DISABLED : patch.state();
+                lines.add("Etat: " + state.menuText());
+            }
+            return lines;
         }
 
         private static int clampInt(int value, ModConfigSpec.IntValue spec) {

@@ -1,14 +1,14 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.cosmetic;
 
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+import com.teamarcadia.arcadiatweaks.neoforge.cosmetic.CosmeticMixinAudit;
+import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinTargetInspector;
-import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
-import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -22,11 +22,17 @@ import java.util.Set;
  * Once per environment: the Curios and Accessories {@code Inventory.contains(ItemStack)} hooks still have the
  * shape the gate relies on. In particular Accessories' predicate must still start with
  * {@code e.isEmpty() &&} (it never matches a non-empty target); if Accessories fixes it, its stacks would have
- * to be part of the snapshot, so the whole gate is skipped with one warning instead.
+ * to be part of the snapshot, so the whole gate is skipped instead.
  *
  * @author vyrriox
  */
-public final class CosmeticMixinPlugin implements IMixinConfigPlugin {
+public final class CosmeticMixinPlugin extends ArcadiaMixinPlugin {
+
+    /** Either mod is enough, each has its own procedures. The class answers for the mod in a unit test. */
+    private static final Map<String, String> MODS = Map.of(
+            "cosmeticweaponsmod", "cosmeticweaponsmod.init.CosmeticweaponsmodModItems",
+            "cosmeticarmoursmod", "cosmeticarmoursmod.init.CosmeticarmoursmodModItems"
+    );
 
     static final String EXECUTE = "execute";
     static final String EXECUTE_DESC = "(Lnet/neoforged/bus/api/Event;Lnet/minecraft/world/entity/Entity;)V";
@@ -64,45 +70,33 @@ public final class CosmeticMixinPlugin implements IMixinConfigPlugin {
     static final String CIR_ITEM_STACK_DESC =
             "(Lnet/minecraft/world/item/ItemStack;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V";
 
-    private static final Set<String> LOGGED_SKIPS = new HashSet<>();
     private static String environmentProblem;
     private static boolean environmentChecked;
 
     @Override
-    public void onLoad(String mixinPackage) {
+    protected ModulePatch patchOf(String mixin) {
+        return ModulePatch.COSMETIC;
     }
 
     @Override
-    public String getRefMapperConfig() {
-        return null;
+    protected boolean installed(ModulePatch patch, String targetClassName) {
+        return MODS.entrySet().stream().anyMatch(mod -> installed(mod.getKey(), mod.getValue()));
     }
 
     @Override
-    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        final String simpleMixinName = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
-        if (simpleMixinName.equals("InventoryCompartmentsAccessor")) {
-            return true;
+    protected List<String> problems(ModulePatch patch) {
+        final List<String> problems = new ArrayList<>();
+        final String environment = environmentProblem();
+        if (environment != null) {
+            problems.add(environment);
         }
-        if (!ArcadiaMixinTargetInspector.hasClass(targetClassName)) {
-            if (modClassesPresent(targetClassName) && LOGGED_SKIPS.add(targetClassName)) {
-                ArcadiaTweaks.LOGGER.warn("[cosmetic] Skipping presence gate for {}: class missing in this mod version.", targetClassName);
+        for (String procedure : CosmeticMixinAudit.GATED_PROCEDURES) {
+            final String modId = procedure.substring(0, procedure.indexOf('.'));
+            if (installed(modId, MODS.get(modId)) && !procedureCompatible(procedure)) {
+                problems.add(procedure);
             }
-            return false;
         }
-        final String problem = environmentProblem();
-        if (problem != null) {
-            if (LOGGED_SKIPS.add("environment")) {
-                ArcadiaTweaks.LOGGER.warn("[cosmetic] Presence gate skipped for all procedures: {}", problem);
-            }
-            return false;
-        }
-        if (!procedureCompatible(targetClassName)) {
-            if (LOGGED_SKIPS.add(targetClassName)) {
-                ArcadiaTweaks.LOGGER.warn("[cosmetic] Skipping presence gate for {}: procedure structure changed.", targetClassName);
-            }
-            return false;
-        }
-        return true;
+        return problems;
     }
 
     /** The per-class proof of design section 3.A.3. */
@@ -176,32 +170,5 @@ public final class CosmeticMixinPlugin implements IMixinConfigPlugin {
             }
         }
         return true;
-    }
-
-    private static boolean modClassesPresent(String targetClassName) {
-        if (targetClassName.startsWith("cosmeticweaponsmod.")) {
-            return ArcadiaMixinTargetInspector.hasClass("cosmeticweaponsmod.init.CosmeticweaponsmodModItems");
-        }
-        if (targetClassName.startsWith("cosmeticarmoursmod.")) {
-            return ArcadiaMixinTargetInspector.hasClass("cosmeticarmoursmod.init.CosmeticarmoursmodModItems");
-        }
-        return false;
-    }
-
-    @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
-
-    @Override
-    public List<String> getMixins() {
-        return null;
-    }
-
-    @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
-    @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
     }
 }

@@ -9,8 +9,8 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
-import com.teamarcadia.arcadiatweaks.neoforge.sparework.ArcadiaVeinIndex;
-import com.teamarcadia.arcadiatweaks.neoforge.sparework.ArcadiaVeinSave;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+import com.teamarcadia.arcadiatweaks.common.modules.sparework.SpareWorkFlags;
 import com.teamarcadia.arcadiatweaks.neoforge.sparework.SpareWorkCounters;
 import com.teamarcadia.arcadiatweaks.neoforge.sparework.SpareWorkPatchAudit;
 import net.minecraft.core.BlockPos;
@@ -137,7 +137,7 @@ public final class VeinDataGameTests {
                 data.setDirty();
                 data.save(file.resolveSibling("missing-folder").resolve("veins.dat").toFile(), level.registryAccess());
                 IOUtilities.waitUntilIOWorkerComplete();
-                helper.assertTrue(ArcadiaVeinSave.hasFailed(), "The failure should be known");
+                helper.assertTrue(ModulePatch.IMMERSIVE_ENGINEERING.failed(), "The failure should be known");
                 helper.assertTrue(data.isDirty(), "Data that was not written is still to save");
                 final long background = SpareWorkCounters.veinSaves;
                 data.save(file.toFile(), level.registryAccess());
@@ -147,7 +147,7 @@ public final class VeinDataGameTests {
             } catch (IOException e) {
                 throw new GameTestAssertException(e.toString());
             } finally {
-                forgetFailure(ArcadiaVeinSave.class);
+                forgetFailure(ModulePatch.IMMERSIVE_ENGINEERING);
                 delete(file);
             }
         });
@@ -195,7 +195,7 @@ public final class VeinDataGameTests {
             helper.assertTrue(SpareWorkCounters.veinSearchesIndexed >= before + columns.size(), "The index should have answered");
             helper.assertTrue(original.equals(indexed), "Same veins, same order, same weights");
             helper.assertTrue(original.stream().filter(answer -> !answer.equals("[]")).count() > 500, "The columns should cross veins");
-            helper.assertFalse(ArcadiaVeinIndex.hasFailed(), "The check against the whole list should agree");
+            helper.assertFalse(ModulePatch.IMMERSIVE_ENGINEERING.failed(), "The check against the whole list should agree");
         });
         helper.succeed();
     }
@@ -303,13 +303,8 @@ public final class VeinDataGameTests {
     }
 
     /** A failure lasts until the restart of the server; the next tests need the patch again. */
-    static void forgetFailure(Class<?> patch) {
-        try {
-            final var failed = patch.getDeclaredField("failed");
-            failed.setAccessible(true);
-            failed.setBoolean(null, false);
-        } catch (ReflectiveOperationException e) {
-            throw new GameTestAssertException(e.toString());
-        }
+    static void forgetFailure(ModulePatch patch) {
+        patch.resetFailure();
+        SpareWorkFlags.refresh();
     }
 }

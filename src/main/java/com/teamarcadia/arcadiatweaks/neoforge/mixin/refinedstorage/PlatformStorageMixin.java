@@ -38,7 +38,7 @@ public abstract class PlatformStorageMixin implements ArcadiaVersionedStorage {
 
     @ModifyVariable(
             method = "insert(Lcom/refinedmods/refinedstorage/api/resource/ResourceKey;JLcom/refinedmods/refinedstorage/api/core/Action;Lcom/refinedmods/refinedstorage/api/storage/Actor;)J",
-            at = @At("HEAD"), argsOnly = true, require = 1)
+            at = @At("HEAD"), argsOnly = true)
     private Action arcadia$versionOnInsert(Action action) {
         if (action == Action.EXECUTE) {
             arcadia$contentVersion++;
@@ -48,7 +48,7 @@ public abstract class PlatformStorageMixin implements ArcadiaVersionedStorage {
 
     @ModifyVariable(
             method = "extract(Lcom/refinedmods/refinedstorage/api/resource/ResourceKey;JLcom/refinedmods/refinedstorage/api/core/Action;Lcom/refinedmods/refinedstorage/api/storage/Actor;)J",
-            at = @At("HEAD"), argsOnly = true, require = 1)
+            at = @At("HEAD"), argsOnly = true)
     private Action arcadia$versionOnExtract(Action action) {
         if (action == Action.EXECUTE) {
             arcadia$contentVersion++;
@@ -58,7 +58,7 @@ public abstract class PlatformStorageMixin implements ArcadiaVersionedStorage {
 
     @Inject(
             method = "load(Lcom/refinedmods/refinedstorage/common/storage/StorageCodecs$StorageResource;)V",
-            at = @At("HEAD"), require = 1)
+            at = @At("HEAD"))
     private void arcadia$versionOnLoad(CallbackInfo ci) {
         arcadia$contentVersion++;
     }

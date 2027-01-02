@@ -2,7 +2,6 @@ package com.teamarcadia.arcadiatweaks.neoforge;
 
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
-import com.teamarcadia.arcadiatweaks.common.module.ArcadiaModule;
 import com.teamarcadia.arcadiatweaks.common.module.ModuleRegistry;
 import com.teamarcadia.arcadiatweaks.neoforge.admin.ArcadiaAdminCommand;
 import net.neoforged.bus.api.IEventBus;
@@ -10,6 +9,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
@@ -69,22 +69,19 @@ public final class ArcadiaTweaksNeoForge {
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
         ModuleRegistry.bootstrap();
-        for (ArcadiaModule m : ModuleRegistry.active()) {
-            m.onCommonSetup();
+        if (FMLEnvironment.dist.isClient()) {
+            ModuleRegistry.logStates();
         }
-        ArcadiaTweaks.LOGGER.info("Common setup done - {} module(s) active.",
-                ModuleRegistry.active().size());
     }
 
     private void onServerStarting(ServerStartingEvent event) {
-        for (ArcadiaModule m : ModuleRegistry.active()) {
-            m.onServerStarting();
+        ModuleRegistry.onServerStarting();
+        if (FMLEnvironment.dist.isDedicatedServer()) {
+            ModuleRegistry.logStates();
         }
     }
 
     private void onServerStopped(ServerStoppedEvent event) {
-        for (ArcadiaModule m : ModuleRegistry.active()) {
-            m.onServerStopped();
-        }
+        ModuleRegistry.onServerStopped();
     }
 }

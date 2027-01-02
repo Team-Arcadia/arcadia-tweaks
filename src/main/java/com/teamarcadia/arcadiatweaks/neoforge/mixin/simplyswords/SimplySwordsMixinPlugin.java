@@ -1,51 +1,44 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.simplyswords;
 
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinTargetInspector;
-import org.objectweb.asm.tree.ClassNode;
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
-import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Applies the Runic Forge mixins only when the Simply Swords internals they target are present.
+ * Applies the Runic Forge mixins and the Gloam purge only on the Simply Swords internals they target. The two fixes
+ * are checked apart: a change in one must not turn the other off.
  *
  * @author vyrriox
  */
-public final class SimplySwordsMixinPlugin implements IMixinConfigPlugin {
+public final class SimplySwordsMixinPlugin extends ArcadiaMixinPlugin {
 
     private static final String HANDLER = "net.sweenus.simplyswords.screen.RunicForgeScreenHandler";
+    private static final String TABLET_SLOT = HANDLER + "$TabletSlot";
+    private static final String GLOAM_STAINS = "net.sweenus.simplyswords.world.GloamStainManager";
     private static final String AWAKENING_API = "net.sweenus.simplyswords.api.AwakeningApi";
     private static final String FORM_REGISTRY = "net.sweenus.simplyswords.api.AwakeningFormRegistry";
-    private static final Set<String> LOGGED_SKIPS = new HashSet<>();
 
     @Override
-    public void onLoad(String mixinPackage) {
-    }
-
-    @Override
-    public String getRefMapperConfig() {
-        return null;
-    }
-
-    @Override
-    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        final String simpleMixinName = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
-        final boolean compatible = switch (simpleMixinName) {
-            case "RunicForgeScreenHandlerMixin" -> handlerCompatible();
-            case "RunicForgeTabletSlotMixin" -> handlerCompatible()
-                    && ArcadiaMixinTargetInspector.hasMethod(targetClassName, "mayPlace", "(Lnet/minecraft/world/item/ItemStack;)Z");
-            case "GloamStainPurgeMixin" -> ArcadiaMixinTargetInspector.hasMethod(targetClassName, "purgeOrphans",
-                    "(Lnet/minecraft/server/level/ServerLevel;Ljava/util/Set;)V");
-            default -> true;
+    protected ModulePatch patchOf(String mixin) {
+        return switch (mixin) {
+            case "RunicForgeScreenHandlerMixin", "RunicForgeTabletSlotMixin" -> ModulePatch.RUNIC_FORGE;
+            case "GloamStainPurgeMixin" -> ModulePatch.GLOAM_PURGE;
+            default -> null;
         };
-        if (!compatible && LOGGED_SKIPS.add(simpleMixinName)) {
-            ArcadiaTweaks.LOGGER.warn("[simplyswords] Skipping {}: target structure changed in {}.", simpleMixinName, targetClassName);
+    }
+
+    @Override
+    protected List<String> problems(ModulePatch patch) {
+        if (patch == ModulePatch.GLOAM_PURGE) {
+            return ArcadiaMixinTargetInspector.hasMethod(GLOAM_STAINS, "purgeOrphans",
+                    "(Lnet/minecraft/server/level/ServerLevel;Ljava/util/Set;)V")
+                    ? List.of() : List.of("GloamStainManager.purgeOrphans");
         }
-        return compatible;
+        return handlerCompatible() && ArcadiaMixinTargetInspector.hasMethod(TABLET_SLOT, "mayPlace", "(Lnet/minecraft/world/item/ItemStack;)Z")
+                ? List.of() : List.of("RunicForgeScreenHandler");
     }
 
     private static boolean handlerCompatible() {
@@ -64,22 +57,5 @@ public final class SimplySwordsMixinPlugin implements IMixinConfigPlugin {
                 "(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;",
                 FORM_REGISTRY, "resolvePreview",
                 "(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;IILnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/item/ItemStack;");
-    }
-
-    @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
-
-    @Override
-    public List<String> getMixins() {
-        return null;
-    }
-
-    @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
-    @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
     }
 }

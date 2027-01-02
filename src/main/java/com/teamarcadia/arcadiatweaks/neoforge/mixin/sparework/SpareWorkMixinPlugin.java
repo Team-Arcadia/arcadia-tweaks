@@ -1,15 +1,13 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.sparework;
 
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinPlugin;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.ArcadiaMixinTargetInspector;
 import com.teamarcadia.arcadiatweaks.neoforge.sparework.SpareWorkPins;
-import org.objectweb.asm.tree.ClassNode;
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
-import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Applies a spare work patch only on the code it was proven against. Every patch skips work because of what
@@ -18,7 +16,7 @@ import java.util.Set;
  *
  * @author vyrriox
  */
-public final class SpareWorkMixinPlugin implements IMixinConfigPlugin {
+public final class SpareWorkMixinPlugin extends ArcadiaMixinPlugin {
 
     private static final String LEVEL_ACCESSOR = "net.minecraft.world.level.LevelAccessor";
     private static final String STRUCTURE_MANAGER = "net.minecraft.world.level.StructureManager";
@@ -33,50 +31,44 @@ public final class SpareWorkMixinPlugin implements IMixinConfigPlugin {
     private static final String IE_SAVE_DATA = "blusunrize.immersiveengineering.common.IESaveData";
     private static final String SAVE_TO_FILE_DESC = "(Ljava/io/File;Lnet/minecraft/core/HolderLookup$Provider;)V";
 
-    private static final Set<String> LOGGED_SKIPS = new HashSet<>();
-
     @Override
-    public void onLoad(String mixinPackage) {
-    }
-
-    @Override
-    public String getRefMapperConfig() {
-        return null;
-    }
-
-    @Override
-    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        final String simpleMixinName = mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1);
-        if (!ArcadiaMixinTargetInspector.hasClass(targetClassName)) {
-            return false;
-        }
-        final List<String> problems = switch (simpleMixinName) {
-            case "CachedRecipeListEmptyParallelMixin" -> SpareWorkPins.mismatches(SpareWorkPins.FASTSUITE);
-            case "PityLootContextReuseMixin" -> SpareWorkPins.mismatches(SpareWorkPins.SIMPLY_SWORDS);
-            case "VeinDataBackgroundSaveMixin" -> inheritedSaveUsesTheWorker()
-                    ? SpareWorkPins.mismatches(SpareWorkPins.VEIN_SAVE)
-                    : List.of("SavedData.save does not write on NeoForge's IO worker, or IESaveData has its own save");
-            case "VeinSearchIndexMixin" -> SpareWorkPins.mismatches(SpareWorkPins.VEIN_SEARCH);
+    protected ModulePatch patchOf(String mixin) {
+        return switch (mixin) {
+            case "CachedRecipeListEmptyParallelMixin" -> ModulePatch.FAST_SUITE;
+            case "PityLootContextReuseMixin" -> ModulePatch.PITY_LOOT;
+            case "VeinDataBackgroundSaveMixin", "VeinSearchIndexMixin" -> ModulePatch.IMMERSIVE_ENGINEERING;
             case "QuestProgressBackgroundSaveMixin", "QuestFileWaitsForSavesMixin", "SnbtKeyOrderWaitsForSavesMixin" ->
-                    SpareWorkPins.mismatches(SpareWorkPins.QUEST_PROGRESS);
-            case "TackleBoxProximitySkipMixin" -> pendingFieldPresent()
+                    ModulePatch.FTB_QUESTS;
+            case "TackleBoxProximitySkipMixin", "ChunkAccessPendingAccessor" -> ModulePatch.CRABBERS_DELIGHT;
+            case "StructureManagerLoadedChunkMixin" -> ModulePatch.STRUCTURES;
+            default -> null;
+        };
+    }
+
+    @Override
+    protected List<String> problems(ModulePatch patch) {
+        return switch (patch.id()) {
+            case "fastsuite" -> SpareWorkPins.mismatches(SpareWorkPins.FASTSUITE);
+            case "pityloot" -> SpareWorkPins.mismatches(SpareWorkPins.SIMPLY_SWORDS);
+            case "immersiveengineering" -> veinProblems();
+            case "ftbquests" -> SpareWorkPins.mismatches(SpareWorkPins.QUEST_PROGRESS);
+            case "crabbersdelight" -> pendingFieldPresent()
                     ? SpareWorkPins.mismatches(SpareWorkPins.CRABBERS_DELIGHT)
                     : List.of("ChunkAccess.pendingBlockEntities (missing)");
-            case "StructureManagerLoadedChunkMixin" -> structureLookupsCompatible()
+            case "structures" -> structureLookupsCompatible()
                     ? List.of()
                     : List.of("StructureManager or ImposterProtoChunk structure methods");
-            case "ChunkAccessPendingAccessor" -> pendingFieldPresent()
-                    ? List.of()
-                    : List.of("ChunkAccess.pendingBlockEntities (missing)");
-            default -> List.of("unknown spare work mixin");
+            default -> List.of("unknown spare work patch");
         };
-        if (problems.isEmpty()) {
-            return true;
+    }
+
+    private static List<String> veinProblems() {
+        final List<String> problems = new ArrayList<>(SpareWorkPins.mismatches(SpareWorkPins.VEIN_SAVE));
+        problems.addAll(SpareWorkPins.mismatches(SpareWorkPins.VEIN_SEARCH));
+        if (!inheritedSaveUsesTheWorker()) {
+            problems.add("SavedData.save does not write on NeoForge's IO worker, or IESaveData has its own save");
         }
-        if (LOGGED_SKIPS.add(simpleMixinName)) {
-            ArcadiaTweaks.LOGGER.warn("[sparework] Skipping {}: target code changed: {}", simpleMixinName, problems);
-        }
-        return false;
+        return problems;
     }
 
     /** The game is compared by shape, not by fingerprint: NeoForge builds do not compile it to the same bytes. */
@@ -111,22 +103,5 @@ public final class SpareWorkMixinPlugin implements IMixinConfigPlugin {
 
     private static boolean imposterDelegates(String method, String descriptor) {
         return ArcadiaMixinTargetInspector.hasMethodCall(IMPOSTER, method, descriptor, LEVEL_CHUNK, method, descriptor);
-    }
-
-    @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
-
-    @Override
-    public List<String> getMixins() {
-        return null;
-    }
-
-    @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
-    @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
     }
 }

@@ -1,17 +1,18 @@
 package com.teamarcadia.arcadiatweaks.common.module;
 
+import java.util.List;
+
 public interface ArcadiaModule {
 
     String id();
 
+    List<ModulePatch> patches();
+
     boolean enabledByConfig();
 
-    default void onRegister() {}
-
-    default void onCommonSetup() {}
-
+    /** Only called with a patch in place, even when the config turns the module off: an admin can turn it on later. */
     default void onServerStarting() {}
 
-    /** After the last world save. */
+    /** After the last world save, under the same condition. */
     default void onServerStopped() {}
 }

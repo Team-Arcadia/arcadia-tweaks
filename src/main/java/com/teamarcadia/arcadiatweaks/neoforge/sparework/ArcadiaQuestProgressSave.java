@@ -1,6 +1,6 @@
 package com.teamarcadia.arcadiatweaks.neoforge.sparework;
 
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.common.modules.sparework.SpareWorkFlags;
 import dev.ftb.mods.ftblibrary.snbt.SNBT;
 import dev.ftb.mods.ftbquests.quest.TeamData;
@@ -25,13 +25,12 @@ public final class ArcadiaQuestProgressSave {
 
     private static final Queue<TeamData> NOT_WRITTEN = new ConcurrentLinkedQueue<>();
     private static volatile CompletableFuture<Void> lastWrite = CompletableFuture.completedFuture(null);
-    private static volatile boolean failed;
 
     private ArcadiaQuestProgressSave() {}
 
     /** @return false when the original write must run now */
     public static boolean queue(TeamData team, Path path, CompoundTag progress) {
-        if (failed || !SpareWorkFlags.ftbQuestsBackgroundProgressSave() || !SpareWorkFlags.onServerThread()
+        if (!SpareWorkFlags.ftbQuestsBackgroundProgressSave() || !SpareWorkFlags.onServerThread()
                 || SNBT.shouldSortKeysOnWrite() || !SpareWorkPatchAudit.ftbQuestsApplied()) {
             // The original write must not be overtaken by an older one still in the queue.
             waitForWrites();
@@ -54,9 +53,7 @@ public final class ArcadiaQuestProgressSave {
             cause = t;
         }
         NOT_WRITTEN.add(team);
-        failed = true;
-        ArcadiaTweaks.LOGGER.error("[sparework] FTB Quests progress {} could not be written in the background. It will be saved again, "
-                + "and every save until the restart uses the original code", path.getFileName(), cause);
+        ModulePatch.FTB_QUESTS.fail("writing " + path.getFileName() + " in the background (it will be saved again)", cause);
     }
 
     /** Server thread. Returns at once when nothing is waiting. */
@@ -78,9 +75,5 @@ public final class ArcadiaQuestProgressSave {
             team.markDirty();
             team.saveIfChanged();
         }
-    }
-
-    public static boolean hasFailed() {
-        return failed;
     }
 }

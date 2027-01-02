@@ -30,6 +30,27 @@ import java.util.Set;
  */
 public final class CosmeticMixinAudit {
 
+    /** Classes the cosmetic Mixins target; only our Mixin may change them (checked by the startup audit). */
+    public static final List<String> GATED_PROCEDURES = List.of(
+            "cosmeticweaponsmod.procedures.DiamondTierWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.GildedNetheriteTierWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.GoldTierWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.IronTierWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.NetheriteTierWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.PrismarineWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.RoseGoldWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.StoneTierWeaponAdvProdProcedure",
+            "cosmeticweaponsmod.procedures.WoodTierWeaponAdvProdProcedure",
+            "cosmeticarmoursmod.procedures.AngelHaloAchivementProcedureProcedure",
+            "cosmeticarmoursmod.procedures.AwokenHaloAdvProdProcedure",
+            "cosmeticarmoursmod.procedures.ClothAdvProdProcedure",
+            "cosmeticarmoursmod.procedures.FallenAngelHaloAchievementProcedureProcedure",
+            "cosmeticarmoursmod.procedures.GloriousCoronationProdProcedure",
+            "cosmeticarmoursmod.procedures.GoldenHaloAchievementProcedureProcedure",
+            "cosmeticarmoursmod.procedures.ThreadAdvProdProcedure",
+            "cosmeticarmoursmod.procedures.WingedHaloAchievementProcedureProcedure"
+    );
+
     public static final String INVENTORY = "net.minecraft.world.entity.player.Inventory";
     public static final String ITEM_STACK = "net.minecraft.world.item.ItemStack";
 

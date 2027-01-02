@@ -2,6 +2,7 @@ package com.teamarcadia.arcadiatweaks.neoforge.mixin.mekanism;
 
 import com.google.common.cache.LoadingCache;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import mekanism.client.model.data.TransmitterModelData;
 import mekanism.client.render.obj.TransmitterBakedModel;
 import mekanism.common.tile.transmitter.TileEntityTransmitter;
@@ -74,7 +75,7 @@ public abstract class TransmitterBakedModelMixin {
 
     @Unique
     private static boolean arcadia$enabled() {
-        return ArcadiaConfig.MODULE_MEKANISM_ENABLED.get()
+        return ModulePatch.MEKANISM_CLIENT.enabled()
                 && ArcadiaConfig.MEKANISM.clientLogisticalTransporterSafeRendering.get();
     }
 
