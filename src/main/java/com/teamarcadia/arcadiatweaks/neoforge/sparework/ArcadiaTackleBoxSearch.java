@@ -1,6 +1,7 @@
 package com.teamarcadia.arcadiatweaks.neoforge.sparework;
 
 import alabaster.crabbersdelight.common.block.entity.TackleBoxBlockEntity;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.mixin.sparework.ChunkAccessPendingAccessor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -44,6 +45,15 @@ public final class ArcadiaTackleBoxSearch {
 
     /** True when the original search would return null and change nothing. Never true on another thread. */
     public static boolean provablyEmpty(Player player) {
+        try {
+            return holdsNothing(player);
+        } catch (RuntimeException | LinkageError e) {
+            ModulePatch.CRABBERS_DELIGHT.fail("looking for tackle boxes", e);
+            return false;
+        }
+    }
+
+    private static boolean holdsNothing(Player player) {
         // A debug world does not read block states from the chunk sections.
         if (!(player.level() instanceof ServerLevel level) || level.isDebug()) {
             return false;

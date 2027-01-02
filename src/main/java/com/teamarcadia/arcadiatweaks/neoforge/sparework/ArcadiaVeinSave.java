@@ -3,7 +3,7 @@ package com.teamarcadia.arcadiatweaks.neoforge.sparework;
 import blusunrize.immersiveengineering.api.excavator.ExcavatorHandler;
 import blusunrize.immersiveengineering.api.shader.ShaderRegistry;
 import blusunrize.immersiveengineering.common.IESaveData;
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.common.modules.sparework.SpareWorkFlags;
 import net.neoforged.neoforge.common.IOUtilities;
 
@@ -17,13 +17,11 @@ import java.io.File;
  */
 public final class ArcadiaVeinSave {
 
-    private static volatile boolean failed;
-
     private ArcadiaVeinSave() {}
 
     /** @return false when the original save must run, with the data still marked as changed */
     public static boolean save(IESaveData data, File file) {
-        if (failed || !SpareWorkFlags.immersiveEngineeringBackgroundVeinSave() || !data.isDirty()) {
+        if (!SpareWorkFlags.immersiveEngineeringBackgroundVeinSave() || !data.isDirty()) {
             return false;
         }
         final long start = System.nanoTime();
@@ -36,7 +34,7 @@ public final class ArcadiaVeinSave {
             }
         } catch (RuntimeException | LinkageError e) {
             data.setDirty(true);
-            giveUp("copied", e);
+            ModulePatch.IMMERSIVE_ENGINEERING.fail("copying the vein data to save", e);
             return false;
         }
         if (snapshot == null) {
@@ -55,17 +53,7 @@ public final class ArcadiaVeinSave {
         } catch (Throwable t) {
             // Everything is caught: an exception would also cancel every later save of the IO worker.
             data.setDirty(true);
-            giveUp("written", t);
+            ModulePatch.IMMERSIVE_ENGINEERING.fail("writing the vein data in the background (the previous file is untouched)", t);
         }
-    }
-
-    private static void giveUp(String step, Throwable cause) {
-        failed = true;
-        ArcadiaTweaks.LOGGER.error("[sparework] Immersive Engineering data could not be {} in the background. The previous file is "
-                + "untouched; the next save, and all of them until the restart, use the original code", step, cause);
-    }
-
-    public static boolean hasFailed() {
-        return failed;
     }
 }

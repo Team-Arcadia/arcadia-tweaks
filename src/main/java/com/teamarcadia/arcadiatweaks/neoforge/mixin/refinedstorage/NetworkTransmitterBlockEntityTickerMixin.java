@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.refinedmods.refinedstorage.common.networking.NetworkTransmitterBlockEntity;
 import com.refinedmods.refinedstorage.common.networking.NetworkTransmitterBlockEntityTicker;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaRefinedStorageNodeState;
 import com.teamarcadia.arcadiatweaks.neoforge.support.ArcadiaIntervalGate;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,7 +38,7 @@ public abstract class NetworkTransmitterBlockEntityTickerMixin {
 
     @Unique
     private static boolean arcadia$shouldCheckTransmitterState(NetworkTransmitterBlockEntity blockEntity) {
-        if (!ArcadiaConfig.MODULE_REFINED_STORAGE_ENABLED.get()
+        if (!ModulePatch.REFINED_STORAGE.enabled()
                 || !ArcadiaConfig.REFINED_STORAGE.activenessCheckCoalescing.get()) {
             return true;
         }

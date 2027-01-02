@@ -52,7 +52,7 @@ ArcadiaTweaks/
 │   │       ├── support/                         # shared helpers (interval gate, tick coalescing)
 │   │       └── mixin/                           # base Mixins + one sub-package and plugin per module
 │   └── resources/
-│       ├── arcadiatweaks.mixins.json            # Base Mixin config (pipeline check, safety guards)
+│       ├── arcadiatweaks.mixins.json            # Base Mixin config (guards on the game itself)
 │       ├── arcadiatweaks.<module>.mixins.json   # One Mixin config per module
 │       ├── pack.mcmeta
 │       └── META-INF/neoforge.mods.toml
@@ -66,8 +66,9 @@ ArcadiaTweaks/
 2. Create `common/modules/<id>/<Id>Config.java` carrying the ModConfigSpec entries (build them in the constructor, push/pop a `[<id>]` section).
 3. Wire it into `ArcadiaConfig` (instantiate the config + add a `MODULE_<ID>_ENABLED` toggle under `[modules]`).
 4. Register the module in `ModuleRegistry.bootstrap()`.
-5. Drop your Mixin classes under `neoforge/mixin/<id>/`, list them in a new `arcadiatweaks.<id>.mixins.json` with a Mixin plugin that checks the target structure, and register that config in `neoforge.mods.toml` and in the jar variants of `build.gradle`.
-6. Cover the plugin in `MixinPluginCompatibilityTest` and the jar contents in `PatchJarContentsTest`.
+5. Drop your Mixin classes under `neoforge/mixin/<id>/`, list them in a new `arcadiatweaks.<id>.mixins.json` with a plugin that extends `ArcadiaMixinPlugin` and checks the target structure, and register that config in `neoforge.mods.toml` and in the jar variants of `build.gradle`. Leave `required` and `defaultRequire` off.
+6. Add the patch to `ModulePatch`, and build the flags your Mixins read from `ModulePatch.<ID>.enabled()`. Where your code can throw and the original can still do the whole job, catch the error, call `ModulePatch.<ID>.fail(...)` and hand the call back. Never wrap the original call itself: its errors belong to its mod.
+7. Cover the plugin in `MixinPluginCompatibilityTest` and the jar contents in `PatchJarContentsTest`.
 
 ## Build
 
@@ -135,12 +136,24 @@ default (shown in every tooltip), and the "Recommended defaults" button resets
 everything after a second click to confirm. Changes are saved at once and read by
 the patches on their next run, with no restart.
 
-Patch compatibility is guarded by structure, not by version string. If a newer
-target mod still exposes the same classes, fields and method descriptors, the
-patch applies. If a target moved or changed signature, only the affected Mixin is
-skipped and ArcadiaTweaks writes one short warning instead of hard-crashing on a
-missing injection target. In the all-patches jar, a skipped BotanyPots Mixin does
-not disable Refined Storage or Mekanism Mixins, and vice versa.
+Each patch also shows its state, in the menu and in one line of the log at start:
+
+| Log | Menu | Meaning |
+|-----|------|---------|
+| `active` | `Actif` | The patch runs. |
+| `off in the config` | `Eteint par reglage` | Its switch is off. |
+| `mod not installed` | `Mod absent` | Nothing to patch, nothing was loaded. |
+| `mod version not recognized` | `Version non reconnue` | The mod's code is not the one the patch was written for. |
+| `turned off after an error` | `Coupe apres une erreur` | The patch failed in game and stays off until the next start. |
+
+There is nothing to set when a mod is added, removed or updated. Compatibility is checked on the
+code of the mod, not on its version string. When any part of it changed, every Mixin of that mod is left out, the
+mod runs its own code, and the log has one warning that names what is different. The other modules
+are not affected. The same goes for the two guards on the game itself: none of them can stop a server or a client from starting.
+
+When a patch fails in game, the original code takes over, the log says it once with the error, and the
+patch stays off until the next start. An error of the mod itself is never hidden. A config file that is missing,
+old or damaged is repaired with the default values, and NeoForge keeps a `.bak` of the old one.
 
 ### Dev runtime mods (`libs/`)
 
@@ -193,6 +206,8 @@ Required jars (and the version each must match in `gradle.properties`):
 ./gradlew runServer
 ```
 
+Add `-PnoTargetMods` to start with ArcadiaTweaks alone, without any of the mods it patches. That run has its own folder, `run/alone`.
+
 ### Run automated tests
 
 ```bash
@@ -203,7 +218,7 @@ Required jars (and the version each must match in `gradle.properties`):
 ./gradlew runGameTestServer
 ```
 
-The suite is 98 JUnit tests and 70 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
+The suite is 121 JUnit tests and 87 GameTests. `./gradlew runGameTestServer -ParcadiaBench` also runs the microbenchmarks.
 
 The GameTests cover the entity movement guard, the Waystones team visibility (with real FTB Teams parties) and the Runic Forge (a FakePlayer driving the real Simply Swords menu). Simply Swords needs SimplyTooltips, fzzy_config and Kotlin for Forge at runtime, hence the three dev runtime jars above.
 
@@ -322,7 +337,7 @@ idle_backoff_max_ticks = 10
 | `autocrafting_sink_backoff_enabled` | `true` | B3. Same rule for a processing step of a running autocrafting task whose machine (or autocrafter lock) refuses the next batch of inputs. |
 | `idle_backoff_max_ticks` | `10` | Longest time between two attempts of an idle node. The first item after an idle period moves at most this many ticks later than in plain Refined Storage; a node whose own cycle is this slow (no speed upgrades) is never slowed down. |
 
-At startup the log says which strategies are really applied (`[refinedstorage] ... patches applied: S1=true S2=true S3=true ...`). When Refined Storage changed too much for one of them, a warning starts with `ENABLED BUT NOT APPLIED` and Refined Storage runs without it. The disk save cache knows Refined Storage up to 2.0.9 and 2.0.10 to 2.0.15.
+At startup the log says which strategies are really applied (`[refinedstorage] ... patches applied: S1=true S2=true S3=true ...`). When Refined Storage changed too much for one of them, the whole module is turned off with one warning that names it. The disk save cache knows Refined Storage up to 2.0.9 and 2.0.10 to 2.0.15.
 
 Use `10` if you want quicker redstone/energy activeness response. Use `1` to
 disable coalescing without disabling the whole module.
@@ -506,7 +521,7 @@ The differential GameTests run each patch off then on from the same state, on th
 the server pack (every recipe type of the pack, Twilight Forest's spawn lists, real chest fills with fixed
 seeds, 300 random worlds around a player). The patches of other mods are pinned to their
 bytecode: on any other build the patch switches itself off with one warning and the mod keeps its behaviour.
-At startup the log says whether each patch is applied (`[sparework] ... patches applied: fastsuite=true ...`).
+The `Optimizations:` line of the log gives the state of each patch at startup.
 
 ### Safety guards
 
@@ -539,16 +554,6 @@ the forge: the forge hands out no tablet for it, the weapon keeps its power, its
 be changed, and only the tablet slots above the lock accept a tablet. Weapons awakened with real
 tablets never get a lock. The `simplyswords` Mixins are skipped when Simply Swords is absent or
 its forge internals changed.
-
-## Validate the Mixin pipeline
-
-On server start, look for this line in the log:
-
-```
-[ArcadiaTweaks/INFO]: [Mixin] Pipeline OK - HelloWorldMixin attached to MinecraftServer.runServer.
-```
-
-If you see it, the Mixin transform is working and you can ship real optimizations on top.
 
 ## Benchmark protocol (Spark)
 
@@ -586,7 +591,7 @@ Targets: **−80% cumulative time on `BotanyPotBlockEntity#tickPot`**, MSPT cut 
 
 Ramp the kill-switches one at a time:
 
-1. Boot with everything **off** in `[botany]` — confirm the module loads cleanly and the hello-world Mixin still logs.
+1. Boot with everything **off** in `[botany]` — confirm the `Optimizations:` line of the log lists `botany` under `off in the config`.
 2. Enable `matches_cache_enabled` (S1) only. Bench, validate.
 3. Enable `hopper_backoff_enabled` (S3). Bench, validate.
 4. Enable `tick_coalescing_enabled` (S2) with `tick_coalescing_n=2`, then `=4`. Bench at each step.
@@ -662,7 +667,7 @@ ArcadiaTweaks/
 │   │       ├── support/                         # shared helpers (interval gate, tick coalescing)
 │   │       └── mixin/                           # base Mixins + one sub-package and plugin per module
 │   └── resources/
-│       ├── arcadiatweaks.mixins.json            # Base Mixin config (pipeline check, safety guards)
+│       ├── arcadiatweaks.mixins.json            # Base Mixin config (guards on the game itself)
 │       ├── arcadiatweaks.<module>.mixins.json   # One Mixin config per module
 │       ├── pack.mcmeta
 │       └── META-INF/neoforge.mods.toml
@@ -676,8 +681,9 @@ ArcadiaTweaks/
 2. Créer `common/modules/<id>/<Id>Config.java` portant les entrées ModConfigSpec (les construire dans le constructeur, avec push/pop d'une section `[<id>]`).
 3. Le brancher dans `ArcadiaConfig` (instancier la config + ajouter un interrupteur `MODULE_<ID>_ENABLED` sous `[modules]`).
 4. Enregistrer le module dans `ModuleRegistry.bootstrap()`.
-5. Déposer les classes Mixin sous `neoforge/mixin/<id>/`, les lister dans un nouveau `arcadiatweaks.<id>.mixins.json` avec un plugin Mixin qui vérifie la structure de la cible, puis enregistrer cette configuration dans `neoforge.mods.toml` et dans les variantes de jar de `build.gradle`.
-6. Couvrir le plugin dans `MixinPluginCompatibilityTest` et le contenu du jar dans `PatchJarContentsTest`.
+5. Déposer les classes Mixin sous `neoforge/mixin/<id>/`, les lister dans un nouveau `arcadiatweaks.<id>.mixins.json` avec un plugin qui étend `ArcadiaMixinPlugin` et vérifie la structure de la cible, puis enregistrer cette configuration dans `neoforge.mods.toml` et dans les variantes de jar de `build.gradle`. Laisser `required` et `defaultRequire` désactivés.
+6. Ajouter le patch à `ModulePatch`, et construire les réglages lus par les Mixins à partir de `ModulePatch.<ID>.enabled()`. Là où le code peut lever une erreur et où l'original peut encore faire tout le travail, attraper l'erreur, appeler `ModulePatch.<ID>.fail(...)` et rendre l'appel. Ne jamais entourer l'appel d'origine : ses erreurs sont celles de son mod.
+7. Couvrir le plugin dans `MixinPluginCompatibilityTest` et le contenu du jar dans `PatchJarContentsTest`.
 
 ## Compilation
 
@@ -745,12 +751,24 @@ valeur à son défaut (indiqué dans chaque infobulle), et le bouton « Recommen
 remet tout à zéro après un second clic de confirmation. Les changements sont enregistrés
 immédiatement et lus par les patchs à leur prochaine exécution, sans redémarrage.
 
-La compatibilité des patchs est vérifiée par la structure, pas par le numéro de version. Si un mod
-cible plus récent expose toujours les mêmes classes, champs et descripteurs de méthodes, le patch
-s'applique. Si une cible a été déplacée ou a changé de signature, seul le Mixin concerné est
-ignoré et ArcadiaTweaks écrit un court avertissement au lieu de planter brutalement sur une cible
-d'injection manquante. Dans le jar à tous les patchs, un Mixin BotanyPots ignoré ne désactive pas
-les Mixins Refined Storage ou Mekanism, et inversement.
+Chaque patch affiche aussi son état, dans le menu et sur une ligne du journal au démarrage :
+
+| Journal | Menu | Sens |
+|---------|------|------|
+| `active` | `Actif` | Le patch tourne. |
+| `off in the config` | `Eteint par reglage` | Son interrupteur est éteint. |
+| `mod not installed` | `Mod absent` | Rien à corriger, rien n'a été chargé. |
+| `mod version not recognized` | `Version non reconnue` | Le code du mod n'est pas celui pour lequel le patch a été écrit. |
+| `turned off after an error` | `Coupe apres une erreur` | Le patch a échoué en jeu et reste éteint jusqu'au prochain démarrage. |
+
+Il n'y a rien à régler quand un mod est ajouté, retiré ou mis à jour. La compatibilité est vérifiée sur le
+code du mod, pas sur son numéro de version. Si une partie de ce code a changé, tous les Mixins de ce mod sont laissés de côté, le
+mod fait tourner son propre code, et le journal contient un seul avertissement qui nomme ce qui est différent. Les autres
+modules ne sont pas touchés. Il en va de même pour les deux gardes posées sur le jeu lui-même : aucune ne peut empêcher un serveur ou un client de démarrer.
+
+Quand un patch échoue en jeu, le code d'origine prend le relais, le journal le dit une seule fois avec l'erreur, et le
+patch reste éteint jusqu'au prochain démarrage. Une erreur du mod lui-même n'est jamais cachée. Un fichier de configuration absent,
+ancien ou abîmé est réparé avec les valeurs par défaut, et NeoForge garde l'ancien en `.bak`.
 
 ### Mods d'exécution de développement (`libs/`)
 
@@ -803,6 +821,8 @@ Jars requis (et la version à faire correspondre dans `gradle.properties`) :
 ./gradlew runServer
 ```
 
+Ajouter `-PnoTargetMods` pour démarrer avec ArcadiaTweaks seul, sans aucun des mods qu'il corrige. Cet essai a son propre dossier, `run/alone`.
+
 ### Lancer les tests automatisés
 
 ```bash
@@ -813,7 +833,7 @@ Jars requis (et la version à faire correspondre dans `gradle.properties`) :
 ./gradlew runGameTestServer
 ```
 
-La suite compte 98 tests JUnit et 70 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
+La suite compte 121 tests JUnit et 87 GameTests. `./gradlew runGameTestServer -ParcadiaBench` lance aussi les microbenchmarks.
 
 Les GameTests couvrent le garde-fou de mouvement des entités, la visibilité d'équipe de Waystones (avec de vraies parties FTB Teams) et la Runic Forge (un FakePlayer qui manipule le vrai menu de Simply Swords). Simply Swords a besoin de SimplyTooltips, fzzy_config et Kotlin for Forge à l'exécution, d'où les trois jars d'exécution de dev ci-dessus.
 
@@ -932,7 +952,7 @@ idle_backoff_max_ticks = 10
 | `autocrafting_sink_backoff_enabled` | `true` | B3. Même règle pour une étape de traitement d'une tâche d'autocrafting en cours dont la machine (ou le verrou de l'autocrafter) refuse le lot d'ingrédients suivant. |
 | `idle_backoff_max_ticks` | `10` | Temps maximal entre deux essais d'un nœud inactif. Le premier objet après une période d'attente bouge au plus ce nombre de ticks plus tard que dans Refined Storage normal ; un nœud dont le cycle est déjà aussi lent (sans upgrade de vitesse) n'est jamais ralenti. |
 
-Au démarrage, le log dit quelles stratégies sont réellement appliquées (`[refinedstorage] ... patches applied: S1=true S2=true S3=true ...`). Quand Refined Storage a trop changé pour l'une d'elles, un avertissement commence par `ENABLED BUT NOT APPLIED` et Refined Storage tourne sans elle. Le cache de sauvegarde des disques connaît Refined Storage jusqu'à la 2.0.9 et de la 2.0.10 à la 2.0.15.
+Au démarrage, le log dit quelles stratégies sont réellement appliquées (`[refinedstorage] ... patches applied: S1=true S2=true S3=true ...`). Quand Refined Storage a trop changé pour l'une d'elles, tout le module est coupé, avec un seul avertissement qui la nomme. Le cache de sauvegarde des disques connaît Refined Storage jusqu'à la 2.0.9 et de la 2.0.10 à la 2.0.15.
 
 Utiliser `10` pour une réponse plus rapide de l'état d'activité à la redstone ou à l'énergie. Utiliser `1` pour
 désactiver le regroupement sans désactiver tout le module.
@@ -1118,8 +1138,8 @@ Les GameTests différentiels exécutent chaque patch désactivé puis activé de
 copie du pack serveur (chaque type de recette du pack, les listes d'apparition de Twilight Forest, de vrais
 remplissages de coffres à graines fixes, 300 mondes aléatoires autour d'un joueur). Les patchs des autres
 mods sont liés à leur bytecode : sur toute autre version, le patch se coupe seul avec un
-avertissement et le mod garde son comportement. Au démarrage, le log indique si chaque patch est appliqué
-(`[sparework] ... patches applied: fastsuite=true ...`).
+avertissement et le mod garde son comportement. Au démarrage, la ligne `Optimizations:` du journal donne
+l'état de chaque patch.
 
 ### Gardes-fous
 
@@ -1153,16 +1173,6 @@ ne fournit aucun tablet pour elle, l'arme conserve sa puissance, ses gemmes peuv
 changées, et seuls les emplacements de tablet au-dessus du verrou acceptent un tablet. Les armes
 éveillées avec de vrais tablets n'ont jamais de verrou. Les Mixins `simplyswords` sont ignorés
 lorsque Simply Swords est absent ou que les composants internes de sa forge ont changé.
-
-## Valider le pipeline Mixin
-
-Au démarrage du serveur, chercher cette ligne dans le journal :
-
-```
-[ArcadiaTweaks/INFO]: [Mixin] Pipeline OK - HelloWorldMixin attached to MinecraftServer.runServer.
-```
-
-Si elle apparaît, la transformation Mixin fonctionne et de vraies optimisations peuvent être livrées par-dessus.
 
 ## Protocole de benchmark (Spark)
 
@@ -1200,7 +1210,7 @@ Objectifs : **−80 % de temps cumulé sur `BotanyPotBlockEntity#tickPot`**, MSP
 
 Activer les coupe-circuits un par un :
 
-1. Démarrer avec tout **désactivé** dans `[botany]`, confirmer que le module se charge proprement et que le Mixin hello-world journalise toujours.
+1. Démarrer avec tout **désactivé** dans `[botany]`, confirmer que la ligne `Optimizations:` du journal place `botany` dans `off in the config`.
 2. Activer uniquement `matches_cache_enabled` (S1). Benchmarker, valider.
 3. Activer `hopper_backoff_enabled` (S3). Benchmarker, valider.
 4. Activer `tick_coalescing_enabled` (S2) avec `tick_coalescing_n=2`, puis `=4`. Benchmarker à chaque étape.

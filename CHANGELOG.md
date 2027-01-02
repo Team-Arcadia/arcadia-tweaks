@@ -4,6 +4,38 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **No patch can stop a server or a client from starting** — the two guards on the game itself (entity moves, client chunks) were mandatory: a change in NeoForge or in another mod could refuse the start. They are checked like the others and left out when the code is different.
+- **A mod whose code changed is left alone as a whole** — part of a patch could still be applied. All of its Mixins are skipped together, with one warning instead of one per Mixin. A mod that is not installed is skipped without a word.
+
+### Added
+
+- **A patch that fails turns itself off** — the original code takes over, the log says it once with the error, and the patch stays off until the next start. Errors of the patched mod are never hidden.
+- **The state of each patch** — one `Optimizations:` line in the log at start, and a line in the admin menu: active, off in the config, mod not installed, version not recognized, turned off after an error.
+
+### Other changes
+
+- The caches are emptied when the server stops, and keep nothing of its worlds or players.
+- The Mixin that only logged a hello at start is gone.
+
+### Correctifs
+
+- **Aucun patch ne peut empêcher un serveur ou un client de démarrer** — les deux gardes posées sur le jeu lui-même (déplacements d'entités, chunks côté client) étaient obligatoires : un changement dans NeoForge ou dans un autre mod pouvait refuser le démarrage. Elles sont vérifiées comme les autres et laissées de côté quand le code est différent.
+- **Un mod dont le code a changé est laissé tranquille en entier** — une partie d'un patch pouvait encore s'appliquer. Tous ses Mixins sont écartés ensemble, avec un seul avertissement au lieu d'un par Mixin. Un mod absent est ignoré sans un mot.
+
+### Ajouts
+
+- **Un patch qui échoue s'éteint tout seul** — le code d'origine prend le relais, le journal le dit une fois avec l'erreur, et le patch reste éteint jusqu'au prochain démarrage. Les erreurs du mod corrigé ne sont jamais cachées.
+- **L'état de chaque patch** — une ligne `Optimizations:` dans le journal au démarrage, et une ligne dans le menu admin : actif, éteint par réglage, mod absent, version non reconnue, coupé après une erreur.
+
+### Autres changements
+
+- Les caches sont vidés à l'arrêt du serveur, et ne gardent rien de ses mondes ni de ses joueurs.
+- Le Mixin qui ne faisait que dire bonjour dans le journal au démarrage a disparu.
+
 ## [0.3.3] - 2026-12-30
 
 ### Performance

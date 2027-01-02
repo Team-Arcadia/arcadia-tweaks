@@ -3,6 +3,7 @@ package com.teamarcadia.arcadiatweaks.neoforge.gametest;
 import com.mojang.authlib.GameProfile;
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.admin.ArcadiaAdminMenu;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
@@ -79,6 +80,27 @@ public final class AdminMenuGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 20)
+    public static void adminMenuShowsWhatEachPatchIsDoing(GameTestHelper helper) {
+        final ServerPlayer player = FakePlayerFactory.get(helper.getLevel(),
+                new GameProfile(UUID.randomUUID(), "arcadia_admin_state"));
+        final boolean original = ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD.get();
+        try {
+            ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD.set(true);
+            helper.assertValueEqual(state(player, "Macaw's garage door guard: "), "Etat: Actif", "A patch in place");
+            ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD.set(false);
+            helper.assertValueEqual(state(player, "Macaw's garage door guard: "), "Etat: Eteint par reglage", "A patch switched off");
+            helper.assertValueEqual(state(player, "Copycats+ keep materials: "), "Etat: Mod absent", "A patch without its mod");
+            ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD.set(true);
+            ModulePatch.MACAWS_DOORS.fail("a test", new IllegalStateException("caused by a test"));
+            helper.assertValueEqual(state(player, "Macaw's garage door guard: "), "Etat: Coupe apres une erreur", "A patch that failed");
+        } finally {
+            ModulePatch.MACAWS_DOORS.resetFailure();
+            ArcadiaConfig.MACAWS_GARAGE_DOOR_GUARD.set(original);
+        }
+        helper.succeed();
+    }
+
     /** Turning the [modules] botany switch off must stop every BotanyPots strategy at once. */
     @GameTest(template = TEMPLATE, batch = BATCH, timeoutTicks = 20)
     public static void botanyModuleSwitchStopsEveryStrategy(GameTestHelper helper) {
@@ -97,6 +119,12 @@ public final class AdminMenuGameTests {
             ArcadiaConfig.MODULE_BOTANY_ENABLED.set(original);
         }
         helper.succeed();
+    }
+
+    private static String state(ServerPlayer player, String label) {
+        final ArcadiaAdminMenu menu = ArcadiaAdminMenu.createDetached(1, player.getInventory());
+        final int slot = findOnAnyPage(menu, player, label);
+        return slot < 0 ? "not in the menu" : menu.getContainer().getItem(slot).get(DataComponents.LORE).lines().getLast().getString();
     }
 
     private static int findOnAnyPage(ArcadiaAdminMenu menu, ServerPlayer player, String labelPrefix) {

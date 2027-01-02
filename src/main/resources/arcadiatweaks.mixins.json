@@ -1,17 +1,17 @@
 {
-  "required": true,
+  "required": false,
   "minVersion": "0.8.5",
   "package": "com.teamarcadia.arcadiatweaks.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
+  "plugin": "com.teamarcadia.arcadiatweaks.neoforge.mixin.GuardMixinPlugin",
   "mixins": [],
   "server": [
-    "EntityMoveGuardMixin",
-    "HelloWorldMixin"
+    "EntityMoveGuardMixin"
   ],
   "client": [
     "client.LevelChunkThreadGuardMixin"
   ],
   "injectors": {
-    "defaultRequire": 1
+    "defaultRequire": 0
   }
 }

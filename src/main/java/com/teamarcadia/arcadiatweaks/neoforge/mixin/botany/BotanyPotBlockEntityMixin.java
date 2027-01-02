@@ -5,7 +5,6 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.neoforge.botany.ArcadiaPotState;
-import com.teamarcadia.arcadiatweaks.neoforge.botany.BotanyMixinCompatibility;
 import com.teamarcadia.arcadiatweaks.neoforge.support.ArcadiaTickCoalescing;
 import net.darkhax.bookshelf.common.api.function.ReloadableCache;
 import net.darkhax.bookshelf.common.api.util.IGameplayHelper;
@@ -78,6 +77,8 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
     // A1 state - cached result of Helpers.getRequiredGrowthTicks.
     @Unique private int                arcadia$cachedRequiredTicks;
     @Unique private int                arcadia$requiredTicksRemaining;
+    @Unique private Object             arcadia$requiredTicksCrop;
+    @Unique private Object             arcadia$requiredTicksSoil;
 
     // S2 state - phase counter for tick coalescing.
     @Unique private int                arcadia$coalescePhase;
@@ -99,6 +100,9 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
     @Override @Unique public int  arcadia$getCachedRequiredTicks() { return arcadia$cachedRequiredTicks; }
     @Override @Unique public void arcadia$setCachedRequiredTicks(int value) { arcadia$cachedRequiredTicks = value; }
 
+    @Override @Unique public boolean arcadia$isRequiredTicksSource(Object crop, Object soil) { return arcadia$requiredTicksCrop == crop && arcadia$requiredTicksSoil == soil; }
+    @Override @Unique public void arcadia$setRequiredTicksSource(Object crop, Object soil) { arcadia$requiredTicksCrop = crop; arcadia$requiredTicksSoil = soil; }
+
     @Override @Unique public int  arcadia$getRequiredTicksRemaining() { return arcadia$requiredTicksRemaining; }
     @Override @Unique public void arcadia$setRequiredTicksRemaining(int value) { arcadia$requiredTicksRemaining = value; }
     @Override @Unique public void arcadia$decrementRequiredTicksRemaining() { arcadia$requiredTicksRemaining--; }
@@ -117,6 +121,8 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
         arcadia$hopperBackoffRemaining = 0;
         arcadia$consecutiveExportFailures = 0;
         arcadia$requiredTicksRemaining = 0;
+        arcadia$requiredTicksCrop = null;
+        arcadia$requiredTicksSoil = null;
     }
 
     /**
@@ -198,7 +204,6 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
 
     @Unique
     private static int arcadia$activeCoalesceN() {
-        if (!BotanyMixinCompatibility.isTickPotCoalescingCompatible()) return 1;
         if (!ArcadiaConfig.BOTANY.enabled(ArcadiaConfig.BOTANY.s2TickCoalescing)) return 1;
         final int n = ArcadiaConfig.BOTANY.s2CoalesceN.get();
         return Math.max(1, n);
@@ -296,7 +301,8 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
      * A1 - memoize Helpers.getRequiredGrowthTicks. The result depends on
      * (cropRecipeId, soilRecipeId, harvestItem-as-tool, BlockState, config),
      * all invariant between slot changes. Slot changes route through reset()
-     * (soil/seed) or onToolChanged (tool) - both invalidate the cache. The
+     * (soil/seed) or onToolChanged (tool) - both invalidate the cache, and a
+     * data reload replaces the crop and soil objects. The
      * safety_revalidate_period_ticks ceiling bounds drift if config is
      * reloaded mid-game without restart.
      */
@@ -310,12 +316,13 @@ public abstract class BotanyPotBlockEntityMixin implements ArcadiaPotState {
             return original.call(ctx, level, crop, soil);
         }
         final ArcadiaPotState state = (ArcadiaPotState) pot;
-        if (state.arcadia$getRequiredTicksRemaining() > 0) {
+        if (state.arcadia$getRequiredTicksRemaining() > 0 && state.arcadia$isRequiredTicksSource(crop, soil)) {
             state.arcadia$decrementRequiredTicksRemaining();
             return state.arcadia$getCachedRequiredTicks();
         }
         final int result = original.call(ctx, level, crop, soil);
         state.arcadia$setCachedRequiredTicks(result);
+        state.arcadia$setRequiredTicksSource(crop, soil);
         final int period = ArcadiaConfig.BOTANY.safetyRevalidatePeriod.get();
         state.arcadia$setRequiredTicksRemaining(period > 0 ? period : Integer.MAX_VALUE);
         return result;

@@ -4,10 +4,9 @@ import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaModule;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaPatchVariant;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaRefinedStoragePatchAudit;
 import com.teamarcadia.arcadiatweaks.neoforge.refinedstorage.ArcadiaStorageSaveCache;
-import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLEnvironment;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +18,11 @@ public final class RefinedStorageModule implements ArcadiaModule {
     @Override
     public String id() {
         return "refinedstorage";
+    }
+
+    @Override
+    public List<ModulePatch> patches() {
+        return List.of(ModulePatch.REFINED_STORAGE);
     }
 
     @Override
@@ -46,7 +50,7 @@ public final class RefinedStorageModule implements ArcadiaModule {
         for (Strategy strategy : strategies) {
             enabled.append(' ').append(strategy.id()).append('=').append(strategy.enabled());
             applied.append(' ').append(strategy.id()).append('=').append(strategy.applied());
-            if (strategy.enabled() && !strategy.applied()) {
+            if (!strategy.applied()) {
                 missing.add(strategy.id());
             }
         }
@@ -54,12 +58,8 @@ public final class RefinedStorageModule implements ArcadiaModule {
                 "[refinedstorage] Strategies enabled in the config:{} (S1 every {} ticks, S3 checks one disk in {} per save, idle max {} ticks); patches applied:{}",
                 enabled, config.activenessCheckInterval.get(), config.storageSaveCacheVerifyInterval.get(),
                 config.idleBackoffMaxTicks.get(), applied);
-        // These patches only exist on a dedicated server, and only do something with Refined Storage installed.
-        if (!missing.isEmpty() && FMLEnvironment.dist.isDedicatedServer() && ModList.get().isLoaded("refinedstorage")) {
-            ArcadiaTweaks.LOGGER.warn(
-                    "[refinedstorage] ENABLED BUT NOT APPLIED: {}. This Refined Storage version is not one these patches know,"
-                            + " so it runs without them. Look for a newer ArcadiaTweaks.",
-                    String.join(", ", missing));
+        if (!missing.isEmpty()) {
+            ModulePatch.REFINED_STORAGE.unrecognized(missing);
         }
     }
 

@@ -4,12 +4,20 @@ import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaModule;
 import com.teamarcadia.arcadiatweaks.common.module.ArcadiaPatchVariant;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
+
+import java.util.List;
 
 public final class WaystonesModule implements ArcadiaModule {
 
     @Override
     public String id() {
         return "waystones";
+    }
+
+    @Override
+    public List<ModulePatch> patches() {
+        return List.of(ModulePatch.WAYSTONES);
     }
 
     @Override

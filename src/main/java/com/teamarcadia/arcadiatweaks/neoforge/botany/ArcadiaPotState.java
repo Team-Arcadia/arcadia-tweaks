@@ -39,6 +39,10 @@ public interface ArcadiaPotState {
     int arcadia$getCachedRequiredTicks();
     void arcadia$setCachedRequiredTicks(int value);
 
+    /** False once a data reload has replaced the recipes the cached value was computed from. */
+    boolean arcadia$isRequiredTicksSource(Object crop, Object soil);
+    void arcadia$setRequiredTicksSource(Object crop, Object soil);
+
     int arcadia$getRequiredTicksRemaining();
     void arcadia$setRequiredTicksRemaining(int value);
     void arcadia$decrementRequiredTicksRemaining();

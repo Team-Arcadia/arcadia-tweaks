@@ -1,6 +1,7 @@
 package com.teamarcadia.arcadiatweaks.neoforge.mixin.waystones;
 
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.neoforge.waystones.ArcadiaWaystoneTeamVisibility;
 import dev.ftb.mods.ftbteams.api.FTBTeamsAPI;
 import dev.ftb.mods.ftbteams.api.TeamManager;
@@ -39,7 +40,7 @@ public abstract class WaystoneIndexManagerMixin {
     private static void arcadia$resolveTeamTargetsWithFtbTeams(
             ServerPlayer player,
             CallbackInfoReturnable<Collection<Waystone>> cir) {
-        if (!ArcadiaConfig.MODULE_WAYSTONES_ENABLED.get()
+        if (!ModulePatch.WAYSTONES.enabled()
                 || !ArcadiaConfig.WAYSTONES.ftbTeamsTeamVisibility.get()) {
             return;
         }

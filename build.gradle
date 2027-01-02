@@ -125,6 +125,13 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+// -PnoTargetMods: a dev run with ArcadiaTweaks alone, as on an installation without any of the mods it patches.
+if (project.hasProperty('noTargetMods')) {
+    configurations.runtimeOnly.dependencies.clear()
+    // As in the published jar. NeoForge loads every GameTest class in a dev run, and they name classes of the mods.
+    sourceSets.main.java.exclude 'com/teamarcadia/arcadiatweaks/neoforge/gametest/**'
+}
+
 neoForge {
     version = neoforge_version
 
@@ -139,6 +146,9 @@ neoForge {
             systemProperty 'forge.logging.console.level', 'debug'
             systemProperty 'mixin.debug', 'true'
             systemProperty 'mixin.debug.export', 'true'
+            if (project.hasProperty('noTargetMods')) {
+                gameDirectory = project.file('run/alone')
+            }
         }
         client {
             client()

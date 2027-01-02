@@ -3,7 +3,7 @@ package com.teamarcadia.arcadiatweaks.neoforge.refinedstorage;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;
-import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -30,7 +30,6 @@ import java.util.Optional;
  */
 public final class ArcadiaStorageSaveCache {
 
-    private static volatile boolean disabledForSession;
     private static boolean saving;
     private static long saveCount;
     private static int verifyInterval;
@@ -84,7 +83,7 @@ public final class ArcadiaStorageSaveCache {
             boolean enabled,
             boolean cacheableContext
     ) {
-        if (!enabled || disabledForSession || !cacheableContext || !(input instanceof ArcadiaVersionedStorage storage)) {
+        if (!enabled || isDisabledForSession() || !cacheableContext || !(input instanceof ArcadiaVersionedStorage storage)) {
             return delegate.encode(input, ops, prefix);
         }
 
@@ -142,34 +141,21 @@ public final class ArcadiaStorageSaveCache {
     }
 
     private static void mismatch(Object storage) {
-        if (!disabledForSession) {
-            disabledForSession = true;
-            ArcadiaTweaks.LOGGER.error(
-                    "[refinedstorage] Storage save cache: the cached encoding of a {} differs from a fresh encoding."
-                            + " The fresh data was written and the cache is off until the next restart."
-                            + " Please report this with the Refined Storage version and its addons.",
-                    storage.getClass().getSimpleName());
-        }
+        disableForSession("the cached encoding of a " + storage.getClass().getSimpleName()
+                + " differs from a fresh one (the fresh data was written)");
     }
 
     private static void fail(RuntimeException e) {
-        if (!disabledForSession) {
-            disabledForSession = true;
-            ArcadiaTweaks.LOGGER.error(
-                    "[refinedstorage] Storage save cache failed; plain RS encoding is used until the next restart.", e);
-        }
+        ModulePatch.REFINED_STORAGE.fail("the disk save cache", e);
     }
 
     public static boolean isDisabledForSession() {
-        return disabledForSession;
+        return ModulePatch.REFINED_STORAGE.failed();
     }
 
-    /** Turns the cache off for the session, with a reason in the log. Used by the runtime self-check. */
+    /** Turns the module off for the session, with a reason in the log. Used by the runtime self-check. */
     public static void disableForSession(String reason) {
-        if (!disabledForSession) {
-            disabledForSession = true;
-            ArcadiaTweaks.LOGGER.error("[refinedstorage] Storage save cache turned off: {}", reason);
-        }
+        fail(new IllegalStateException(reason));
     }
 
     public static long hits() {
@@ -186,7 +172,7 @@ public final class ArcadiaStorageSaveCache {
 
     /** Test support: clears the session state and the counters. */
     public static void resetForTests() {
-        disabledForSession = false;
+        ModulePatch.REFINED_STORAGE.resetFailure();
         saving = false;
         saveCount = 0L;
         verifyInterval = 0;

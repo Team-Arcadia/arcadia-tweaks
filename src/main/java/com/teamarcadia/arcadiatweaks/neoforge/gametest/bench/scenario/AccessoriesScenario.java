@@ -1,6 +1,7 @@
 package com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.scenario;
 
 import com.teamarcadia.arcadiatweaks.common.config.ArcadiaConfig;
+import com.teamarcadia.arcadiatweaks.common.module.ModulePatch;
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesTweaks;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.BenchScenario;
 import com.teamarcadia.arcadiatweaks.neoforge.gametest.bench.BenchSwitches;
@@ -182,8 +183,7 @@ public final class AccessoriesScenario implements BenchScenario {
         m.put("accessorySlotsPerStand", standSlots);
         m.put("containsCallsPerTick", CONTAINS_PER_TICK);
         m.put("containsTargets", LOOKED_FOR.length);
-        m.put("containsPatch", AccessoriesTweaks.containsPatchState());
-        m.put("tickPatch", AccessoriesTweaks.tickPatchState());
+        m.put("patch", ModulePatch.ACCESSORIES.state().logText());
         return m;
     }
 
