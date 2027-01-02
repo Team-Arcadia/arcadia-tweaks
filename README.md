@@ -16,6 +16,7 @@ Current version: **0.3.3** (see [CHANGELOG.md](CHANGELOG.md)).
 | `copycats` | Create: Copycats+ | Client crash fix: a removed copycat no longer empties its materials while Sodium still meshes it |
 | `macawsdoors` | Macaw's Doors | Crash and freeze fixes for the garage door: refused writes in a Bobby cached chunk, closing above the void |
 | `ironsspells` | Iron's Spells 'n Spellbooks | Crash fix for the alchemist cauldron: a scroll without a spell gives common ink |
+| `botania` | Botania Revived | A mana spreader no longer flies a whole test burst each time its mana changes |
 | `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, vanilla structure lookups | Work repeated for nothing or done on the wrong thread, with the same results (dedicated server only) |
 | `[safety]` | Vanilla | Entity movement guard against runaway velocities that freeze the server, and a client guard that keeps the block entity maps of client chunks on the render thread |
 
@@ -45,7 +46,7 @@ ArcadiaTweaks/
 │   │   │   └── modules/                         # one folder per module: Module + Config (kill switches)
 │   │   │       ├── botany/  mekanism/  refinedstorage/
 │   │   │       ├── waystones/  simplyswords/
-│   │   │       └── cosmetic/  accessories/  sparework/
+│   │   │       └── cosmetic/  accessories/  botania/  sparework/
 │   │   └── neoforge/
 │   │       ├── ArcadiaTweaksNeoForge.java       # @Mod entry point
 │   │       ├── admin/                           # /arcadia_tweaks gui (server-side inventory menu)
@@ -200,8 +201,11 @@ Required jars (and the version each must match in `gradle.properties`):
 | `player-animation-lib-forge-<ver>.jar` (dev runtime) | `playeranimator_version` |
 | `ImmersiveEngineering-1.21.1-<ver>.jar`        | `immersiveengineering_version` |
 | `ftb-quests-neoforge-<ver>.jar`                | `ftbquests_version`    |
+| `Botania-Revived-1.21.1-<ver>-NeoForge.jar`    | `botania_version`      |
 
 `libs/*.jar` is gitignored - each developer copies their own from the production pack. When the pack updates a targeted mod, refresh `libs/` and bump the corresponding `gradle.properties` values to match the new filenames.
+
+Dev runs and tests use NeoForge `neoforge_dev_version`, the oldest build Botania Revived accepts. The published jar still only asks for `neoforge_version`.
 
 ### Run a dev client / server
 
@@ -267,6 +271,7 @@ neighbour updates.
 | `modules.waystones` | `true` | Enable the Waystones team visibility fix when Waystones and FTB Teams are present. |
 | `modules.cosmetic` | `true` | Enable the CosmeticWeapons / CosmeticArmours presence gate when those mods are present. |
 | `modules.accessories` | `true` | Enable the Accessories fast paths when Accessories 1.1.0-beta.54 is present. |
+| `modules.botania` | `true` | Enable the mana spreader patch when Botania Revived 3.0.11 is present. |
 | `modules.sparework` | `true` | Enable the spare work patches (FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, structure lookups). |
 
 ### BotanyPots
@@ -459,6 +464,31 @@ slot references, dirty maps and attribute builders when a slot needs them. Both
 are matched to the Accessories bytecode by fingerprints: on any other build they
 switch themselves off with one warning and Accessories keeps its own behaviour.
 
+### Botania
+
+This module is an optimization, pinned to Botania Revived 3.0.11. Server side only, players have nothing to install.
+
+```toml
+[botania]
+reuse_burst_simulation = true
+```
+
+| Setting | Best value | What it does |
+|---------|------------|--------------|
+| `reuse_burst_simulation` | `true` | Keeps the block a mana spreader aims at while nothing but its mana changed, instead of flying a test burst again. |
+
+Each time a spreader receives or spends mana, Botania flies an invisible burst to the end of its path to find
+the block it aims at. An Endoflame pours mana every other tick, so its spreader does this all the time. The
+last answer is now kept for one second at most, and only while the lens, the aim, the colour, the boost,
+every block on the path and the receiver are the same, every chunk of the path is loaded and no entity is
+in the way. Any of these changes flies a new test burst at once.
+
+These paths always use Botania's own code: a lens that acts in flight (bounce, phantom, paint...), creative
+mode spreaders, and a path that crosses a fluid, a portal or a block entity. On the bench, with 80 spreaders
+fed by 160 Endoflames, the server tick goes from 4.9 to 1.4 ms. The mana, the aim and the bursts are the
+same tick by tick in the GameTests. Other mods see fewer impact events for test bursts; real bursts
+still send theirs.
+
 ### Spare work
 
 This module skips work that other mods and the game repeat for nothing. Every entry gives the same
@@ -637,6 +667,7 @@ Version actuelle : **0.3.3** (voir [CHANGELOG.md](CHANGELOG.md)).
 | `copycats` | Create: Copycats+ | Correctif de crash client : un copycat retiré ne vide plus ses matériaux pendant que Sodium construit encore son mesh |
 | `macawsdoors` | Macaw's Doors | Correctifs de crash et de gel de la porte de garage : écritures refusées dans un chunk en cache de Bobby, fermeture au-dessus du vide |
 | `ironsspells` | Iron's Spells 'n Spellbooks | Correctif de crash du chaudron d'alchimie : un parchemin sans sort donne une encre commune |
+| `botania` | Botania Revived | Un répartiteur de mana ne relance plus une rafale d'essai complète à chaque changement de mana |
 | `sparework` | FastSuite, Simply Swords, Crabber's Delight, Immersive Engineering, FTB Quests, recherches de structures vanilla | Travail répété pour rien ou fait sur le mauvais thread, avec les mêmes résultats (serveur dédié uniquement) |
 | `[safety]` | Vanilla | Garde-fou de mouvement des entités contre les vitesses incontrôlées qui figent le serveur, et garde client qui laisse les tables de block entities des chunks client au thread de rendu |
 
@@ -666,7 +697,7 @@ ArcadiaTweaks/
 │   │   │   └── modules/                         # one folder per module: Module + Config (kill switches)
 │   │   │       ├── botany/  mekanism/  refinedstorage/
 │   │   │       ├── waystones/  simplyswords/
-│   │   │       └── cosmetic/  accessories/  sparework/
+│   │   │       └── cosmetic/  accessories/  botania/  sparework/
 │   │   └── neoforge/
 │   │       ├── ArcadiaTweaksNeoForge.java       # @Mod entry point
 │   │       ├── admin/                           # /arcadia_tweaks gui (server-side inventory menu)
@@ -821,8 +852,11 @@ Jars requis (et la version à faire correspondre dans `gradle.properties`) :
 | `player-animation-lib-forge-<ver>.jar` (exécution de dev) | `playeranimator_version` |
 | `ImmersiveEngineering-1.21.1-<ver>.jar`        | `immersiveengineering_version` |
 | `ftb-quests-neoforge-<ver>.jar`                | `ftbquests_version`    |
+| `Botania-Revived-1.21.1-<ver>-NeoForge.jar`    | `botania_version`      |
 
 `libs/*.jar` est ignoré par git : chaque développeur copie les siens depuis le pack de production. Lorsque le pack met à jour un mod ciblé, rafraîchir `libs/` et mettre à jour les valeurs correspondantes de `gradle.properties` selon les nouveaux noms de fichiers.
+
+Les lancements de développement et les tests utilisent NeoForge `neoforge_dev_version`, la plus ancienne version acceptée par Botania Revived. Le jar publié ne demande toujours que `neoforge_version`.
 
 ### Lancer un client / serveur de développement
 
@@ -888,6 +922,7 @@ désactivée, car elle change les mises à jour de voisinage.
 | `modules.waystones` | `true` | Active le correctif de visibilité d'équipe des Waystones lorsque Waystones et FTB Teams sont présents. |
 | `modules.cosmetic` | `true` | Active le filtre de présence de CosmeticWeapons / CosmeticArmours lorsque ces mods sont présents. |
 | `modules.accessories` | `true` | Active les raccourcis d'Accessories lorsque Accessories 1.1.0-beta.54 est présent. |
+| `modules.botania` | `true` | Active le patch des répartiteurs de mana lorsque Botania Revived 3.0.11 est présent. |
 | `modules.sparework` | `true` | Active les patchs de travail inutile (FastSuite, Simply Swords, Crabber's Delight, recherches de structures). |
 
 ### BotanyPots
@@ -1080,6 +1115,33 @@ appel). La copie du tick fait les mêmes appels dans le même ordre et ne crée 
 d'emplacement, tables de modifications et constructeurs d'attributs que lorsqu'un emplacement
 en a besoin. Les deux sont liés au bytecode d'Accessories par des empreintes : sur toute autre
 version, ils se coupent seuls avec un avertissement et Accessories garde son comportement.
+
+### Botania
+
+Ce module est une optimisation, liée à Botania Revived 3.0.11. Côté serveur uniquement, les joueurs n'ont rien
+à installer.
+
+```toml
+[botania]
+reuse_burst_simulation = true
+```
+
+| Réglage | Meilleure valeur | Effet |
+|---------|------------------|-------|
+| `reuse_burst_simulation` | `true` | Garde le bloc visé par un répartiteur de mana tant que seul son mana a changé, au lieu de relancer une rafale d'essai. |
+
+Chaque fois qu'un répartiteur reçoit ou dépense du mana, Botania fait voler une rafale invisible jusqu'au bout
+de son trajet pour trouver le bloc visé. Une Endoflamme verse du mana un tick sur deux, donc son répartiteur
+le fait sans arrêt. La dernière réponse est maintenant gardée une seconde au plus, et seulement tant que la
+lentille, la visée, la couleur, le bonus, chaque bloc du trajet et le receveur sont les mêmes, que chaque
+chunk du trajet est chargé et qu'aucune entité ne gêne. Le moindre de ces changements relance aussitôt une
+rafale d'essai.
+
+Ces trajets gardent toujours le code de Botania : une lentille qui agit en vol (rebond, fantôme, peinture...),
+un répartiteur en mode créatif, et un trajet qui traverse un fluide, un portail ou un bloc à entité. Au banc,
+avec 80 répartiteurs nourris par 160 Endoflammes, le tick du serveur passe de 4,9 à 1,4 ms. Le mana, la
+visée et les rafales sont les mêmes tick par tick dans les GameTests. Les autres mods voient moins
+d'événements d'impact pour les rafales d'essai ; les vraies rafales envoient toujours les leurs.
 
 ### Travail inutile
 
