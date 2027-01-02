@@ -45,6 +45,12 @@ public final class ModuleRegistry {
         }
     }
 
+    public static void onDataReloaded() {
+        for (ArcadiaModule m : inPlace()) {
+            m.onDataReloaded();
+        }
+    }
+
     public static void onServerStopped() {
         for (ArcadiaModule m : inPlace()) {
             m.onServerStopped();

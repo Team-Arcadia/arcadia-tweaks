@@ -5,8 +5,13 @@
   "package": "com.teamarcadia.arcadiatweaks.neoforge.mixin.botania",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BubbellWaterScanMixin",
+    "CorporeaNetworkWalkMixin",
+    "CurioSearchKeyMixin",
+    "ExoflameFurnaceScanMixin",
     "ManaBurstTraceMixin",
-    "ManaSpreaderSimulationMixin"
+    "ManaSpreaderSimulationMixin",
+    "MunchdewLeafScanMixin"
   ],
   "server": [],
   "client": [],
