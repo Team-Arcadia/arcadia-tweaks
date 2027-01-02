@@ -1,6 +1,7 @@
 package com.teamarcadia.arcadiatweaks.common.config;
 
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesConfig;
+import com.teamarcadia.arcadiatweaks.common.modules.botania.BotaniaConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.botany.BotanyConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.cosmetic.CosmeticConfig;
 import com.teamarcadia.arcadiatweaks.common.modules.mekanism.MekanismConfig;
@@ -20,6 +21,7 @@ public final class ArcadiaConfig {
     public static final ModConfigSpec.BooleanValue MODULE_COSMETIC_ENABLED;
     public static final ModConfigSpec.BooleanValue MODULE_ACCESSORIES_ENABLED;
     public static final ModConfigSpec.BooleanValue MODULE_SPARE_WORK_ENABLED;
+    public static final ModConfigSpec.BooleanValue MODULE_BOTANIA_ENABLED;
 
     public static final ModConfigSpec.BooleanValue ENTITY_MOVE_GUARD_ENABLED;
     public static final ModConfigSpec.DoubleValue ENTITY_MOVE_GUARD_LIMIT;
@@ -37,6 +39,7 @@ public final class ArcadiaConfig {
     public static final CosmeticConfig COSMETIC;
     public static final AccessoriesConfig ACCESSORIES;
     public static final SpareWorkConfig SPARE_WORK;
+    public static final BotaniaConfig BOTANIA;
 
     public static final ModConfigSpec SPEC;
 
@@ -64,6 +67,9 @@ public final class ArcadiaConfig {
                 .comment("Enable the spare work module: work other mods and the game repeat for nothing, skipped",
                         "with the same results (FastSuite, Simply Swords, Crabber's Delight, structure lookups).")
                 .define("sparework", true);
+        MODULE_BOTANIA_ENABLED = BUILDER
+                .comment("Enable the Botania optimization module.")
+                .define("botania", true);
         BUILDER.pop();
 
         BUILDER.comment("Server safety guards").push("safety");
@@ -126,6 +132,7 @@ public final class ArcadiaConfig {
         COSMETIC = new CosmeticConfig(BUILDER);
         ACCESSORIES = new AccessoriesConfig(BUILDER);
         SPARE_WORK = new SpareWorkConfig(BUILDER);
+        BOTANIA = new BotaniaConfig(BUILDER);
 
         SPEC = BUILDER.build();
     }

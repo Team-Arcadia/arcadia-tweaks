@@ -2,6 +2,7 @@ package com.teamarcadia.arcadiatweaks.common.module;
 
 import com.teamarcadia.arcadiatweaks.ArcadiaTweaks;
 import com.teamarcadia.arcadiatweaks.common.modules.accessories.AccessoriesModule;
+import com.teamarcadia.arcadiatweaks.common.modules.botania.BotaniaModule;
 import com.teamarcadia.arcadiatweaks.common.modules.botany.BotanyModule;
 import com.teamarcadia.arcadiatweaks.common.modules.cosmetic.CosmeticModule;
 import com.teamarcadia.arcadiatweaks.common.modules.mekanism.MekanismModule;
@@ -35,6 +36,7 @@ public final class ModuleRegistry {
         ALL.add(new CosmeticModule());
         ALL.add(new AccessoriesModule());
         ALL.add(new SpareWorkModule());
+        ALL.add(new BotaniaModule());
     }
 
     public static void onServerStarting() {

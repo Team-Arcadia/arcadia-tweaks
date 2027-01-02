@@ -6,6 +6,10 @@ All notable changes to ArcadiaTweaks are documented here.
 
 ## [Unreleased]
 
+### Performance
+
+- **Botania: mana spreaders stop re-checking their aim for nothing** — every drop of mana received made a spreader fly a whole test burst again. It now keeps its answer while the lens, the aim, the path and the receiver are the same. 80 spreaders fed by 160 Endoflames: from 4.9 to 1.4 ms per tick, with the same mana at the same moment. Pinned to Botania Revived 3.0.11, server side only. Switch `[botania] reuse_burst_simulation`.
+
 ### Fixed
 
 - **Iron's Spells: a scroll without a spell no longer crashes the server** — melting one in an alchemist cauldron crashed the server, then again at each start. It now gives common ink; every other scroll gives the same ink as before. Server side only, players have nothing to update. Switch `[safety] ironsSpellsBlankScrollGuard`.
@@ -21,6 +25,10 @@ All notable changes to ArcadiaTweaks are documented here.
 
 - The caches are emptied when the server stops, and keep nothing of its worlds or players.
 - The Mixin that only logged a hello at start is gone.
+
+### Performances
+
+- **Botania : les répartiteurs de mana ne revérifient plus leur cible pour rien** — chaque goutte de mana reçue relançait une rafale d'essai complète. Le répartiteur garde maintenant sa réponse tant que la lentille, la visée, le trajet et le receveur sont les mêmes. 80 répartiteurs nourris par 160 Endoflammes : de 4,9 à 1,4 ms par tick, avec le même mana au même moment. Lié à Botania Revived 3.0.11, côté serveur seulement. Interrupteur `[botania] reuse_burst_simulation`.
 
 ### Correctifs
 
