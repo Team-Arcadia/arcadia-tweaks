@@ -48,6 +48,9 @@ config = "${mod_id}.macawsdoors.mixins.json"
 [[mixins]]
 config = "${mod_id}.ironsspells.mixins.json"
 
+[[mixins]]
+config = "${mod_id}.botania.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
@@ -186,6 +189,14 @@ side = "BOTH"
 # Iron's Spells is optional at load time. Its crash fix only applies to the verified build.
 [[dependencies.${mod_id}]]
 modId = "irons_spellbooks"
+type = "optional"
+versionRange = "[0.0.0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+# Botania Revived is optional at load time. Its optimization only applies to the verified build.
+[[dependencies.${mod_id}]]
+modId = "botania"
 type = "optional"
 versionRange = "[0.0.0,)"
 ordering = "AFTER"

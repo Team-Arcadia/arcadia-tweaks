@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "plugin": "com.teamarcadia.arcadiatweaks.neoforge.mixin.botania.BotaniaMixinPlugin",
+  "package": "com.teamarcadia.arcadiatweaks.neoforge.mixin.botania",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ManaBurstTraceMixin",
+    "ManaSpreaderSimulationMixin"
+  ],
+  "server": [],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
